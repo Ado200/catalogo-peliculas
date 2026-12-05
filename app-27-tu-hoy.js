@@ -233,6 +233,8 @@
     if (htmlDecision !== html) {
       htmlDecision = html;
       secDecision.innerHTML = html;
+      // El tema de la película (app-31) toma el color de esta propuesta
+      if (window.Nucleo && Nucleo.emit) Nucleo.emit("tuhoy:propuesta", { titulo: p.titulo });
     }
   }
 
@@ -252,6 +254,8 @@
       return;
     }
     if (b.dataset.dc === "empezar" && x) {
+      // Modo Función (app-31): la pantalla de sala con la hora de término
+      if (window.ModoFuncion) { ModoFuncion.empezar(x.p, { ep: x.ep, min: x.dur }); return; }
       if (x.ep && window.seriesApi) { seriesApi.abrir(x.p.titulo); return; }
       if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false;
       abrirDetalle(x.p);
@@ -277,7 +281,8 @@
     estreno: '<path d="M4 8.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2 2 0 0 0 0 4V15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2 2 0 0 0 0-4z"/><path d="M14 5.5v11" stroke-dasharray="1.5 2"/>',
     semana: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
     critica: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
-    espera: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>'
+    espera: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>',
+    funcion: '<rect x="3.5" y="6" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M7 6l2.5 4M12 6l2.5 4M17 6l2.5 4"/>'
   };
   const icono = t => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[t] || ICONOS.semana) + '</svg>';
 
@@ -339,6 +344,8 @@
         accion: "Contar", critica: true, titulo: p.titulo
       }));
     }
+    // Modo Función (app-31): «¿Terminaste…?» cuando pasa la hora de término
+    if (window.ModoFuncion) ModoFuncion.avisos().forEach(a => out.push(a));
     return out.filter(a => !c[a.id]).sort((a, b) => b.prioridad - a.prioridad);
   }
 
@@ -398,6 +405,7 @@
         return;
       }
       if (a.critica && window.EstelaCritica) { EstelaCritica.abrir(a.titulo); return; }
+      if (a.funcion && window.ModoFuncion) { ModoFuncion.responder(true); return; }
       const p = a.titulo && P().find(x => x.titulo === a.titulo);
       if (p) { if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false; abrirDetalle(p); }
       return;
@@ -408,6 +416,8 @@
         const hoy = hoyIso();
         const previos = leerJSON("recordatorio_cerrados", []).filter(k => k.endsWith("|" + hoy));
         guardarJSON("recordatorio_cerrados", previos.concat(a.plan.titulo + "|" + a.plan.fecha + "|" + hoy));
+      } else if (a.funcion && window.ModoFuncion) {
+        ModoFuncion.responder(false);
       } else if (a.auto) {
         const auto = $("tarjetaAuto");
         if (auto) auto.style.display = "none";
@@ -445,6 +455,6 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pintarTodo(); });
   pintarTodo();
 
-  window.TuHoy = { pintar: pintarTodo, candidatos: candidatos };
+  window.TuHoy = { pintar: pintarTodo, candidatos: candidatos, actual: () => opciones[indice % Math.max(1, opciones.length)] || null };
   if (window.Nucleo && Nucleo.registrar) Nucleo.registrar("tu-hoy", { version: "1.0", emite: [], escucha: ["marcas:cambiadas"] });
 })();

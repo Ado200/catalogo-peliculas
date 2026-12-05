@@ -450,6 +450,8 @@
     } catch (e) {}
     cerrar();
     setTimeout(() => {
+      // Modo Función (app-31): la pantalla de sala con la hora de término
+      if (window.ModoFuncion) { ModoFuncion.empezar(x.c.p, { ep: x.c.serie ? x.c.ep : null }); return; }
       if (x.c.serie && x.c.ep && window.seriesApi) { seriesApi.abrir(x.c.p.titulo); return; }
       if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false;
       abrirDetalle(x.c.p);

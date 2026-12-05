@@ -148,6 +148,22 @@ Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
 
 **Estela crítica:** para lo que viste en los últimos 3 días sin nota, aparece un aviso «¿Qué te pareció?» en Tu Hoy (también está el botón «Reseña con Estela» en la ficha). Pide estrellas, cómo te dejó y qué fue lo mejor, y redacta la reseña, que puedes cambiar antes de guardar. La reseña se guarda como tu nota y las estrellas como tu calificación. Si ya tenías nota, se agrega al final.
 
+## Modo Función, tema de la película y computadora
+
+**Modo Función** (`app-31-funcion.js`, `estilos-funcion.css`): «Empezar» en Tu Hoy, en el Oráculo y en la ficha («Empezar función» o «Empezar episodio») abre una pantalla oscura con la luz del póster: «Función de las 9:40 p. m. · termina a las 11:47 p. m.», el avance, «Dónde verla» y «Ver ficha».
+
+- La función queda guardada en el navegador (`funcion_activa`). Si cierras la pantalla, Inicio muestra «En función» con lo que falta.
+- «Terminé» marca la película como vista (o el episodio, en una serie) y Estela crítica pregunta qué te pareció. En una serie sin capítulos cargados se abre su lista para marcar el episodio.
+- Si pasa la hora de término sin respuesta, la bandeja de avisos pregunta «¿Terminaste…?». «Sí» la marca como vista; quitar el aviso la deja en pendientes. Después de día y medio la función se olvida sola.
+
+**Tema de la película:** la app toma el color del póster de lo que vas a ver (la función en curso o la propuesta de Tu Hoy): un brillo suave arriba y el color de la pestaña activa, con contraste revisado (WCAG AA). Se apaga en Ajustes con «Tema de la película» (`tema_pelicula`). Con alto contraste no se aplica.
+
+**Computadora** (`app-32-escritorio.js`, `estilos-escritorio.css`), desde 1100 px de ancho:
+
+- Barra lateral con Inicio, Catálogo y Buscar, y Estela abajo.
+- Contenido ancho, Inicio en dos columnas (la propuesta del día junto a los avisos) y 6 pósters por fila en una pantalla de 1440 px (8 con el botón de columnas).
+- La ficha se abre como panel a la derecha, sin tapar todo el catálogo.
+
 ## Funciones principales de `Código.gs`
 
 - `completarTodo`: completa datos de filas nuevas desde TMDB.
