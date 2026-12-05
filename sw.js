@@ -132,6 +132,10 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin) return;        // otros sitios: red normal
   if (SOLO_RED.test(req.url)) return;                      // datos y APIs: siempre red
 
+  // Fichas públicas (p/…) y otras páginas sueltas: siempre la red, nunca la app guardada
+  const raiz = new URL(self.registration.scope).pathname;
+  if (req.mode === "navigate" && url.pathname !== raiz && url.pathname !== raiz + "index.html") return;
+
   // Páginas: primero la red (para recibir cambios); sin conexión, la copia guardada
   if (req.mode === "navigate") {
     // Responde de inmediato con la copia guardada y actualiza en segundo plano.

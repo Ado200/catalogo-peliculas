@@ -218,12 +218,13 @@ async function compartirRecomendacion() {
   const r = calcularRecomendaciones()[0];
   if (!r) { setEstado("Aún no hay recomendación para compartir."); return; }
   const texto = textoRecomendacion(r);
+  const url = urlDePelicula(r.p);   // ficha pública: se ve sin iniciar sesión
   if (navigator.share) {
-    try { await navigator.share({ text: texto }); } catch (e) {}
+    try { await navigator.share({ text: texto, url }); } catch (e) {}
     return;
   }
   try {
-    await navigator.clipboard.writeText(texto);
+    await navigator.clipboard.writeText(texto + "\n" + url);
     setEstado("Recomendación copiada.");
   } catch (e) {
     setEstado(texto);
