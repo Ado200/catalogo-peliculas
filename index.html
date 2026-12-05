@@ -3,6 +3,7 @@
 <head>
 <link rel="stylesheet" href="estilos.css">
 <link rel="stylesheet" href="estilos-vitrina.css">
+<link rel="stylesheet" href="estilos-ficha.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi catálogo de películas</title>
@@ -12,6 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="Catálogo">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="preconnect" href="https://image.tmdb.org">
+<link rel="dns-prefetch" href="https://www.youtube-nocookie.com">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
 
@@ -180,6 +183,7 @@
       <button id="clasificar" class="pildora destacado">⚡ Clasificar</button>
       <button id="estadisticas" class="pildora">📊 Estadísticas</button>
       <button id="diario" class="pildora">📔 Diario de cine</button>
+      <button id="pasaporteBtn" class="pildora">🎟 Pasaporte de cine</button>
       <button id="buzon" class="pildora">📬 Buzón de cartas</button>
       <button id="prepararViaje" class="pildora">✈ Preparar viaje</button>
       <button id="verViaje" class="pildora">🎒 Lista de viaje</button>
@@ -197,6 +201,8 @@
       <label class="ajuste-switch"><input type="checkbox" id="moduloSagasOn"> Pestañas Sagas y Actores</label>
       <label class="ajuste-switch"><input type="checkbox" id="moduloEstelaOn"> Estela, el asistente de IA (botón y panel)</label>
       <label class="ajuste-switch"><input type="checkbox" id="contrasteOn"> Alto contraste (texto blanco sobre negro, bordes y foco marcados)</label>
+      <label class="ajuste-switch"><input type="checkbox" id="fichaAmbienteOn"> Tráiler de ambiente en la portada de la ficha (sin sonido; no se carga con el ahorro de datos)</label>
+      <label class="ajuste-switch"><input type="checkbox" id="claquetaOn"> Sonido de claqueta al marcar una película como vista</label>
       <div class="campo"><label for="textoTam">Tamaño del texto (contenido principal)</label>
         <select id="textoTam"><option value="normal">Normal</option><option value="grande">Grande</option><option value="muy-grande">Muy grande</option></select></div>
       <button id="guardarPaletas" class="pildora">🎨 Guardar paletas</button>
@@ -637,6 +643,7 @@
 <script src="app-23-inicio-inteligente.js" defer></script>
 <script src="app-24-neon.js" defer></script>
 <script src="app-25-estela-voz.js" defer></script>
+<script src="app-26-ficha-cine.js" defer></script>
 <script src="app-19-pantalla-genero.js" defer></script>
 </body>
 </html>

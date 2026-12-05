@@ -380,6 +380,19 @@ function abrirDetalle(p) {
 function abrirDetalleBase(p) {
   detalleActual = p;
   ponerIdEnUrl(slugPublico(p));
+  // Ficha de cine (app-26). Si falla, se usa la ficha clásica de abajo.
+  if (window.FichaCine) {
+    try { FichaCine.abrir(p); return; }
+    catch (e) {
+      console.error("Ficha de cine:", e);
+      try { FichaCine.quitar(); } catch (e2) {}
+    }
+  }
+  abrirDetalleClasica(p);
+}
+
+function abrirDetalleClasica(p) {
+  if (window.FichaCine) FichaCine.quitar();
   const notaActual = (Nucleo.datos.marcas()[p.titulo] || {}).nota || "";
   $("detalle").innerHTML =
     (p.portada && !datosLimitados() ? '<img class="portada" loading="lazy" decoding="async" src="' + esc(p.portada) + '" alt="">' : '') +
@@ -459,8 +472,12 @@ function montarNotasFicha(p) {
 }
 
 function cerrarDetalle() {
+  const eraCine = $("modal").classList.contains("fc");
   $("modal").classList.remove("abierto");
-  $("detalle").innerHTML = "";
+  if (window.FichaCine) FichaCine.cerrar();
+  // La ficha de cine se vacía cuando termina de desvanecerse (no se queda en blanco a medio cierre)
+  if (eraCine) setTimeout(() => { if (!$("modal").classList.contains("abierto")) $("detalle").innerHTML = ""; }, 300);
+  else $("detalle").innerHTML = "";
   desdeAleatorio = false;
   detalleActual = null;
   $("otra").innerHTML = "";
