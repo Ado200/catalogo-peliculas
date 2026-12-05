@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 /* Estilos de Mi catálogo de películas. Orden original preservado. */
 
 /* --- bloque 1 --- */
@@ -527,6 +526,10 @@ body { margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text
   #login #error { margin-top:12px; font-size:14px; }
   .login-nota { color:var(--gris); font-size:12px; line-height:1.45; margin:16px 4px 0; }
   .login-etiqueta { display:inline-block; font-size:12px; font-weight:600; color:var(--tema-texto); background:var(--tema-bg); padding:5px 12px; border-radius:999px; margin:-4px 0 14px; }
+  /* Contraste AA (4.5:1) en el inicio de sesión: azul más profundo en modo claro y más luminoso en oscuro */
+  body:not(.oscuro) #login .boton-login { background:#0062cc; box-shadow:0 6px 18px rgba(0,98,204,.28); }
+  body:not(.oscuro) .login-etiqueta, body:not(.oscuro) .login-ficha a { color:#0062cc; }
+  body.oscuro:not(.premiere) .login-etiqueta { color:#4da3ff; }
   .login-aviso { color:var(--texto); font-size:14px; line-height:1.45; margin:0 0 14px; padding:10px 12px; border-radius:var(--radio); background:var(--boton-suave); text-align:left; }
   .login-icono { animation:flotarIcono 4s ease-in-out infinite; }
   @keyframes flotarIcono { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
