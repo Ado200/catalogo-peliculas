@@ -55,6 +55,26 @@ Página: https://ado200.github.io/catalogo-peliculas/
 4. Cambia `HOJA_ID` y `CLIENT_ID` en `index.html`.
 5. Sube `index.html`, `manifest.json` e `icon.svg` a un repositorio público y activa GitHub Pages (rama `main`, carpeta raíz).
 
+## Fichas públicas (enlaces para compartir)
+
+Cada título tiene una página pública en `p/<título>.html` (por ejemplo, `p/respira.html`) y hay una vitrina con todo el catálogo en `p/`. Se ven **sin iniciar sesión** y, al pegar el enlace en WhatsApp o Telegram, muestran el póster y la sinopsis. Los botones «Compartir» y «Copiar enlace» de la app usan estas páginas.
+
+- **Qué se publica:** título, tipo, año, duración, país, género, dirección, reparto, sinopsis, póster, tráiler, ID de TMDB, fecha de estreno, saga y colores del póster. **Nunca** se copian la columna `link` (dónde ver la película) ni las marcas, notas o estrellas.
+- **Buscadores:** las fichas llevan `noindex`, así que Google no las lista. Para que sí aparezcan, cambia `INDEXAR` en `herramientas/generar-publico.mjs`.
+- **Cómo se generan:** el flujo `.github/workflows/publico.yml` corre cada 6 horas (y con el botón «Run workflow» en la pestaña Actions). Lee la pestaña del catálogo publicada como CSV, ejecuta `herramientas/generar-publico.mjs` y sube los cambios de `p/`.
+- **Título recién agregado:** mientras no exista su ficha, `404.html` abre la app con `?id=<título>`.
+- **Nombres repetidos:** el primer título se queda con el nombre y los siguientes llevan el año (`respira-2016`). La app usa la misma regla (`slugPublico` en `app-01c-inicio-secciones.js`).
+
+### Configuración (una sola vez)
+
+1. En Google Sheets: **Archivo → Compartir → Publicar en la web**. Elige **solo la pestaña del catálogo** (no «Documento completo») y el formato **Valores separados por comas (.csv)**. Pulsa **Publicar** y copia el enlace.
+2. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Nombre: `CATALOGO_CSV_URL`. Valor: el enlace del paso 1. Se guarda como secreto para que nadie vea el CSV completo, que incluye la columna `link`.
+3. En la pestaña **Actions**, abre «Publicar fichas públicas» y pulsa **Run workflow**.
+
+Para dejar de publicar: en Sheets, **Publicar en la web → Detener publicación**, y borra la carpeta `p/`.
+
+Para probar en local: `node herramientas/generar-publico.mjs ruta/al/catalogo.csv`.
+
 ## Funciones principales de `Código.gs`
 
 - `completarTodo`: completa datos de filas nuevas desde TMDB.

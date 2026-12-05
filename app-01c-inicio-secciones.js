@@ -34,12 +34,24 @@ function slugDe(p) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+// Mismo nombre que la ficha pública (herramientas/generar-publico.mjs): el primer título
+// con un nombre se queda con él; los repetidos llevan el año (respira-2024).
+function slugPublico(p) {
+  const usados = new Set();
+  for (const x of Nucleo.datos.peliculas()) {
+    const base = slugDe(x) || "titulo";
+    let s = base;
+    if (usados.has(s) && x["año"]) s = base + "-" + slugDe({ titulo: x["año"] });
+    for (let n = 2; usados.has(s); n++) s = base + "-" + n;
+    usados.add(s);
+    if (x === p) return s;
+  }
+  return slugDe(p);
+}
+
+// Enlace para compartir: la ficha pública, que se ve sin iniciar sesión y trae vista previa
 function urlDePelicula(p) {
-  const u = new URL(location.href);
-  u.search = "";
-  u.hash = "";
-  u.searchParams.set("id", slugDe(p));
-  return u.toString();
+  return new URL("p/" + slugPublico(p) + ".html", new URL(".", location.href)).toString();
 }
 
 function ponerIdEnUrl(valor) {
@@ -53,7 +65,8 @@ function ponerIdEnUrl(valor) {
 function abrirDesdeUrl() {
   const id = new URLSearchParams(location.search).get("id");
   if (!id) return;
-  const p = Nucleo.datos.peliculas().find(x => slugDe(x) === id);
+  const p = Nucleo.datos.peliculas().find(x => slugPublico(x) === id) ||
+            Nucleo.datos.peliculas().find(x => slugDe(x) === id);
   if (p) {
     desdeAleatorio = false;
     abrirDetalle(p);
@@ -61,6 +74,20 @@ function abrirDesdeUrl() {
     setEstado("No encontré la película del enlace.");
   }
 }
+
+// Enlace con ?id= y sin sesión: ofrece la ficha pública, que no pide cuenta
+(function ofrecerFichaPublica() {
+  const id = new URLSearchParams(location.search).get("id");
+  const aviso = document.getElementById("loginFichaPublica");
+  if (!id || !aviso || !/^[a-z0-9-]+$/.test(id)) return;
+  const ficha = "p/" + id + ".html";
+  // Solo si ya existe: un título recién agregado aún no tiene ficha hasta la próxima generación
+  fetch(ficha, { method: "HEAD", cache: "no-store" }).then(r => {
+    if (!r.ok) return;
+    aviso.querySelector("a").href = ficha;
+    aviso.hidden = false;
+  }).catch(() => {});
+})();
 
 function copiarEnlace() {
   if (!detalleActual) return;

@@ -343,10 +343,8 @@ document.addEventListener("click", e => {
 });
 
 function datosCompartir(p) {
-  const es = String(p.trailer_es || "").trim();
-  const en = String(p.trailer_en || "").trim();
-  const codigo = (es && es !== "sin tráiler") ? es : ((en && en !== "sin tráiler") ? en : "");
-  const url = codigo ? "https://www.youtube.com/watch?v=" + codigo : "";
+  // La ficha pública trae póster, sinopsis y tráiler, y se ve sin iniciar sesión
+  const url = urlDePelicula(p);
   const anio = p["año"] ? " (" + p["año"] + ")" : "";
   return {
     title: p.titulo,
@@ -381,7 +379,7 @@ function abrirDetalle(p) {
 
 function abrirDetalleBase(p) {
   detalleActual = p;
-  ponerIdEnUrl(slugDe(p));
+  ponerIdEnUrl(slugPublico(p));
   const notaActual = (Nucleo.datos.marcas()[p.titulo] || {}).nota || "";
   $("detalle").innerHTML =
     (p.portada && !datosLimitados() ? '<img class="portada" loading="lazy" decoding="async" src="' + esc(p.portada) + '" alt="">' : '') +
