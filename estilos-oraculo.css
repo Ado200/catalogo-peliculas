@@ -1,0 +1,144 @@
+/* ===== El Oráculo (app-28-oraculo.js): hoja para decidir qué ver.
+   Siempre oscura (es un momento «de sala de cine»), con texto blanco y acentos violeta
+   que cumplen contraste AA. ===== */
+.or { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; }
+.or[hidden] { display: none; }
+body.oraculo-abierto { overflow: hidden; }
+.or-fondo { position: absolute; inset: 0; background: rgba(3, 4, 10, .6); opacity: 0; transition: opacity .22s ease; }
+.or.abierto .or-fondo { opacity: 1; }
+.or-hoja {
+  --or-acento: #6655f5; --or-acento-claro: #c9c1ff; --or-texto: #f4f3ff; --or-gris: #b3b1c9;
+  --or-vidrio: rgba(255, 255, 255, .08); --or-borde: rgba(255, 255, 255, .12);
+  position: relative; width: 100%; max-width: 620px; max-height: calc(100% - 24px);
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 28px 28px 0 0; color: var(--or-texto);
+  background:
+    radial-gradient(120% 60% at 15% 0%, rgba(102, 85, 245, .38), transparent 60%),
+    radial-gradient(90% 50% at 100% 20%, rgba(34, 211, 238, .16), transparent 60%),
+    #0c0d18;
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, .5);
+  transform: translateY(24px); opacity: 0;
+  transition: transform .26s var(--ease-fluido, cubic-bezier(.22, .9, .3, 1)), opacity .2s ease;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.or.abierto .or-hoja { transform: none; opacity: 1; }
+@media (min-width: 700px) {
+  .or { align-items: center; }
+  .or-hoja { border-radius: 28px; max-height: min(860px, calc(100% - 48px)); }
+}
+.or button { font: inherit; color: inherit; cursor: pointer; }
+.or button > * { pointer-events: none; }
+.or button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Cabecera */
+.or-cabeza { display: flex; align-items: center; gap: 8px; padding: 14px 14px 4px 18px; min-height: 56px; }
+.or-atras, .or-cerrar { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--or-vidrio); display: grid; place-items: center; }
+.or-atras { margin-left: -6px; }
+.or-atras[hidden] { display: none; }
+.or .or-titulo:focus, .or .or-titulo:focus-visible { outline: none !important; box-shadow: none !important; }
+.or-cerrar { margin-left: auto; font-size: 24px; line-height: 1; }
+.or-marca { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--or-acento-claro); }
+.or-pasos { display: flex; gap: 6px; list-style: none; margin: 0 0 0 10px; padding: 0; }
+.or-pasos[hidden] { display: none; }
+.or-pasos li { width: 18px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .18); transition: background .25s ease, width .25s ease; }
+.or-pasos li.hecho { background: var(--or-acento-claro); width: 26px; }
+
+/* Cuerpo */
+.or-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 22px; }
+.or-titulo { margin: 6px 0 4px; font-size: 28px; line-height: 1.12; font-weight: 780; letter-spacing: -.022em; color: #fff; outline: none; }
+.or-sub { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--or-gris); }
+.or-sub-chico { margin: 18px 0 8px; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+
+/* Opciones de las preguntas */
+.or-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.or-opcion {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px;
+  min-height: 96px; padding: 14px 16px; text-align: left; border-radius: 20px;
+  border: 1px solid var(--or-borde); background: var(--or-vidrio);
+  transition: transform .18s var(--ease-fluido, ease), background-color .2s ease, border-color .2s ease;
+  animation: orEntra .34s var(--ease-fluido, ease) both;
+}
+.or-opcion:nth-child(2) { animation-delay: .04s; } .or-opcion:nth-child(3) { animation-delay: .08s; }
+.or-opcion:nth-child(4) { animation-delay: .12s; } .or-opcion:nth-child(5) { animation-delay: .16s; } .or-opcion:nth-child(6) { animation-delay: .2s; }
+.or-opcion:hover { background: rgba(255, 255, 255, .12); }
+.or-opcion:active { transform: scale(.97); }
+.or-opcion[aria-pressed="true"] { border-color: var(--or-acento-claro); background: rgba(102, 85, 245, .28); }
+.or-opcion-texto { font-size: 17px; font-weight: 700; color: #fff; }
+.or-opcion-sub { font-size: 13px; line-height: 1.35; color: var(--or-gris); }
+.or-opciones-animo .or-opcion { min-height: 72px; justify-content: center; }
+.or-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.or-chip { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--or-borde); background: var(--or-vidrio); font-size: 15px; font-weight: 650; }
+.or-chip[aria-pressed="true"] { border-color: var(--or-acento-claro); background: rgba(102, 85, 245, .28); }
+
+/* Resultados */
+.or-tarjetas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.or-tarjeta {
+  display: flex; gap: 14px; padding: 12px; border-radius: 22px;
+  background: var(--or-vidrio); border: 1px solid var(--or-borde);
+  animation: orEntra .4s var(--ease-fluido, ease) both; animation-delay: calc(var(--i, 0) * .07s);
+}
+.or-tarjeta.or-cambia { animation: orCambia .36s var(--ease-fluido, ease) both; }
+.or-poster { flex: 0 0 80px; width: 80px; height: 120px; border-radius: 14px; object-fit: cover; background: rgba(255, 255, 255, .1); box-shadow: 0 10px 22px rgba(0, 0, 0, .4); }
+.or-sin-poster { display: grid; place-items: center; font-size: 30px; font-weight: 800; color: rgba(255, 255, 255, .8); }
+.or-info { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+.or-afinidad { margin: 0 0 4px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; color: var(--or-gris); }
+.or-afinidad span {
+  display: inline-grid; place-items: center; min-width: 50px; height: 24px; padding: 0 8px; border-radius: 999px;
+  font-size: 13px; font-weight: 800; color: #fff; background: var(--or-acento);
+}
+.or-nombre { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 750; color: #fff; overflow-wrap: anywhere; }
+.or-linea { margin: 3px 0 0; font-size: 13.5px; color: var(--or-gris); overflow-wrap: anywhere; }
+.or-razones { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.35; color: #dedcf0; }
+.or-razones li { position: relative; padding-left: 14px; margin-top: 2px; }
+.or-razones li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: var(--or-acento-claro); }
+.or-tarjeta-acciones { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
+.or-empezar, .or-otra, .or-secundario { border: 0; border-radius: 999px; min-height: 42px; padding: 0 16px; font-size: 15px; font-weight: 700; }
+.or-empezar { background: #fff; color: #0c0d18 !important; flex: 1 1 auto; }
+.or-otra { background: rgba(255, 255, 255, .14); }
+.or-pie { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.or-secundario { background: var(--or-vidrio); border: 1px solid var(--or-borde); }
+.or-nota { margin: 14px 0 0; }
+.or-enlace { border: 0; background: none; padding: 6px 0; font-size: 14px; font-weight: 650; color: var(--or-acento-claro); text-decoration: underline; text-underline-offset: 4px; }
+.or-enlace:disabled { text-decoration: none; opacity: .85; cursor: default; }
+
+/* Duelo y torneo */
+.or-duelo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.or-vs { font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--or-acento-claro); }
+.or-lado {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 10px 14px;
+  border-radius: 22px; border: 1px solid var(--or-borde); background: var(--or-vidrio); text-align: center;
+  transition: transform .3s var(--ease-fluido, ease), opacity .3s ease, border-color .2s ease;
+  animation: orEntra .36s var(--ease-fluido, ease) both;
+}
+.or-lado:last-child { animation-delay: .06s; }
+.or-lado img, .or-lado .or-sin-poster { width: 100%; max-width: 180px; aspect-ratio: 2 / 3; height: auto; border-radius: 16px; object-fit: cover; background: rgba(255, 255, 255, .1); box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
+.or-lado-nombre { font-size: 16px; font-weight: 750; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+.or-lado-dato { font-size: 13px; color: var(--or-gris); }
+.or-lado:hover { border-color: var(--or-acento-claro); }
+.or-lado.gana { transform: scale(1.04); border-color: var(--or-acento-claro); background: rgba(102, 85, 245, .3); }
+.or-lado.pierde { transform: scale(.94); opacity: .35; }
+
+/* Ganadora */
+.or-ganadora { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; min-height: 260px; display: flex; align-items: flex-end; background: linear-gradient(160deg, #2a2560, #10101c); }
+.or-ganadora-fondo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) saturate(1.3); transform: scale(1.3); }
+.or-ganadora.con-fondo .or-ganadora-fondo { filter: none; transform: none; }
+.or-ganadora::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 8, 16, .2), rgba(8, 8, 16, .88)); }
+.or-ganadora-texto { padding: 20px; width: 100%; }
+.or-marca-ganadora { margin: 0; font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--or-acento-claro); }
+.or-ganadora .or-sub { margin-bottom: 14px; color: #e4e2f3; }
+.or-grande { width: 100%; min-height: 50px; font-size: 16px; }
+
+@keyframes orEntra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes orCambia { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .or-hoja, .or-fondo { transition: none; }
+  .or-opcion, .or-tarjeta, .or-lado, .or-tarjeta.or-cambia { animation: none; }
+}
+@media (max-width: 360px) {
+  .or-cuerpo { padding: 6px 14px 18px; }
+  .or-titulo { font-size: 24px; }
+  .or-opcion { min-height: 84px; padding: 12px; }
+  .or-poster { flex-basis: 68px; width: 68px; height: 102px; }
+}
+body.contraste-alto .or-hoja { background: #000; }
+body.contraste-alto .or-opcion, body.contraste-alto .or-tarjeta, body.contraste-alto .or-lado { border-color: #fff; }

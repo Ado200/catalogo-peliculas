@@ -13,6 +13,7 @@ const SHELL = [
   "./estilos-vitrina.css",
   "./estilos-ficha.css",
   "./estilos-tu-hoy.css",
+  "./estilos-oraculo.css",
   "./app-00-nucleo.js",
   "./app-00a-utilidades.js",
   "./app-00b-migraciones.js",
@@ -81,6 +82,7 @@ const SHELL = [
   "./app-25-estela-voz.js",
   "./app-26-ficha-cine.js",
   "./app-27-tu-hoy.js",
+  "./app-28-oraculo.js",
   "./app-19-pantalla-genero.js"
 ];
 

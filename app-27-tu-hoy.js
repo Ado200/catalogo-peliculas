@@ -221,7 +221,6 @@
       '</div>';
     if (htmlDecision !== html) {
       htmlDecision = html;
-      secDecision.dataset.peli = p.titulo;
       secDecision.innerHTML = html;
     }
   }
