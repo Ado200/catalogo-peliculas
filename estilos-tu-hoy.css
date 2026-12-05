@@ -28,6 +28,10 @@ body.tu-hoy #continuar:has(.ia-continuar-vacio) { display: none !important; }
 .th-fecha { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); }
 .th-saludo { margin: 4px 0 4px; font-size: 27px; line-height: 1.12; font-weight: 750; letter-spacing: -.022em; color: var(--texto); }
 .th-resumen { margin: 0; font-size: 15px; line-height: 1.45; color: var(--gris); }
+.th-adn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 8px 0 0; padding: 0 14px 0 11px; border: 0; border-radius: 999px; background: var(--boton-suave); color: var(--texto); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.th-adn svg { color: #6655f5; }
+body.oscuro .th-adn svg { color: #c9c1ff; }
+.th-adn:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 
 /* ---------- Tarjeta para decidir ---------- */
 .decision { margin: 0 0 18px; }

@@ -4,6 +4,12 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "cerebro", titulo: "Cerebro de gustos, tu ADN cinéfilo y Estela crítica", items: [
+      "Las recomendaciones aprenden de ti: cada calificación cuenta respecto a tu promedio, y lo que descartas también enseña.",
+      "Cada pendiente muestra cuánto coincide contigo y por qué: «77 % para ti: dirige Denis Villeneuve».",
+      "Tu ADN cinéfilo: un radar de tus gustos que cambia mes a mes, con tus rasgos y tres pendientes que van contigo.",
+      "Estela crítica: tres preguntas y Estela escribe tu reseña; tú la cambias si quieres."
+    ] },
     { id: "tu-hoy-oraculo", titulo: "Tu Hoy, el Oráculo y la ficha de cine", items: [
       "Inicio abre con «Tu Hoy»: tu resumen de la semana, una sola propuesta para hoy con su porqué y una bandeja con todos tus avisos.",
       "El Oráculo: tres preguntas (tiempo, compañía y ánimo) y tres opciones con su porcentaje y sus razones. También hay Duelo y Torneo de 4.",

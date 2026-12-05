@@ -133,6 +133,21 @@ Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
 | «Duelo» (Películas) | Un duelo entre tus dos pendientes más fuertes |
 | «Ayúdame a elegir» (Tu Hoy) | Desde la primera pregunta |
 
+## Cerebro de gustos, ADN cinéfilo y Estela crítica
+
+**Cerebro** (`app-29-cerebro.js`) aprende de tus marcas, todo en el navegador:
+
+- Cada calificación cuenta respecto a **tu promedio**: si sueles dar 4,5 ★, un 3 ★ resta.
+- Señales: géneros, dirección, reparto principal, década, país, duración y tipo (película o serie). Lo que descartas y lo que rechazas con «Otra» también cuenta, en contra.
+- Las señales raras pesan más que las comunes (un director poco frecuente dice más de ti que «Drama»).
+- Da un **porcentaje de coincidencia** con su razón: «77 % para ti: dirige Denis Villeneuve (le diste 5★ a «Dune: Parte dos»)». Aparece en la ficha, en Tu Hoy, en el Oráculo y en las recomendaciones.
+- En las recomendaciones guarda un lugar para algo **fuera de tu zona** (un país o una década que casi no ves).
+- Se activa con 3 calificaciones o 6 señales; antes se usa el cálculo anterior por género.
+
+**ADN cinéfilo** (`app-30-adn-critica.js`, botón «Tu ADN cinéfilo» en Inicio): un radar con seis ejes (Emoción, Adrenalina, Risa, Miedo, Imaginación, Realidad), comparado con hace un mes. También muestra tus rasgos (dirección favorita, reparto, década, cine del mundo, duración y cómo calificas) y tres pendientes que van contigo. Necesita al menos 3 vistas.
+
+**Estela crítica:** para lo que viste en los últimos 3 días sin nota, aparece un aviso «¿Qué te pareció?» en Tu Hoy (también está el botón «Reseña con Estela» en la ficha). Pide estrellas, cómo te dejó y qué fue lo mejor, y redacta la reseña, que puedes cambiar antes de guardar. La reseña se guarda como tu nota y las estrellas como tu calificación. Si ya tenías nota, se agrega al final.
+
 ## Funciones principales de `Código.gs`
 
 - `completarTodo`: completa datos de filas nuevas desde TMDB.

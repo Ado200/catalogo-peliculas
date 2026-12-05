@@ -289,6 +289,9 @@
         ? icono("reloj", 16) + 'Un episodio terminaría a las <b class="fc-fin" data-min="' + min + '">' + esc(horaFin(min)) + '</b>'
         : icono("reloj", 16) + 'Si empiezas ahora, termina a las <b class="fc-fin" data-min="' + min + '">' + esc(horaFin(min)) + '</b>');
     }
+    // Coincidencia con tus gustos (app-29), solo en lo que aún no ves
+    const fr = !estadoDe(p).vista && window.Cerebro ? Cerebro.frase(p) : null;
+    if (fr && fr.pct >= 55) partes.push(icono("corazon", 16) + '<b class="fc-afinidad">' + fr.pct + ' % para ti</b>' + (fr.texto ? '<span class="fc-afinidad-razon">: ' + esc(fr.texto) + '</span>' : ''));
     const tono = typeof intensidadMaraton === "function" ? intensidadMaraton(p) : 2;
     if (tono === 1) partes.push(icono("hoja", 16) + "Ligera, para relajarte");
     if (tono === 3) partes.push(icono("rayo", 16) + "Intensa: mejor con tiempo");
@@ -507,6 +510,7 @@
       b('id="btnEnlace"', "enlace", "Copiar enlace") +
       b('data-fc="historia"', "historia", "Historia para Instagram") +
       (s.vista ? b('data-fc="boleto"', "boleto", "Tu boleto") : "") +
+      (s.vista ? b('data-critica="' + esc(p.titulo) + '"', "carta", "Reseña con Estela") : "") +
       b('data-fc="pasaporte"', "pasaporte", "Pasaporte de cine") +
       '<a href="' + esc(urlSonora) + '" target="_blank" rel="noopener">' + icono("musica", 19) + '<span>Banda sonora</span></a>' +
       b('data-fc="carta"', "carta", "Escribir carta") +

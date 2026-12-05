@@ -1,0 +1,59 @@
+/* ===== Fase 3 · ADN cinéfilo y Estela crítica (app-30) =====
+   Usan la hoja oscura del Oráculo (estilos-oraculo.css); aquí solo lo propio. ===== */
+
+/* Afinidad en la ficha (app-26) */
+#modal.fc .fc-decidir span:has(.fc-afinidad) { display: block; }
+#modal.fc .fc-decidir span:has(.fc-afinidad) .fc-ico { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+#modal.fc .fc-decidir .fc-afinidad { color: var(--texto); }
+#modal.fc .fc-decidir .fc-afinidad-razon { display: inline; }
+
+/* Bandeja de Tu Hoy: aviso de Estela crítica */
+.bj-item[data-tipo="critica"] .bj-icono { background: rgba(102, 85, 245, .14); color: #5442d9; }
+body.oscuro .bj-item[data-tipo="critica"] .bj-icono { background: rgba(102, 85, 245, .24); color: #c9c1ff; }
+
+/* ---------- ADN cinéfilo ---------- */
+.adn-radar { margin: 6px 0 0; }
+.adn-svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
+.adn-anillo { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 1; }
+.adn-eje { stroke: rgba(255, 255, 255, .12); stroke-width: 1; }
+.adn-etiqueta { fill: #dedcf0; font-size: 13px; font-weight: 650; }
+.adn-hoy { fill: rgba(201, 193, 255, .26); stroke: #c9c1ff; stroke-width: 2.2; stroke-linejoin: round; }
+.adn-antes { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.adn-punto { fill: #fff; }
+.adn-leyenda { display: flex; justify-content: center; gap: 18px; margin-top: 4px; font-size: 13px; color: var(--or-gris); }
+.adn-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.adn-leyenda i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid #c9c1ff; }
+.adn-leyenda i.adn-l-antes { border-top: 2px dashed rgba(255, 255, 255, .6); }
+.adn-valores { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.adn-valores li { display: flex; gap: 6px; justify-content: space-between; align-items: baseline; padding: 8px 10px; border-radius: 14px; background: var(--or-vidrio); font-size: 13.5px; color: #dedcf0; }
+.adn-valores b { font-size: 16px; color: #fff; font-variant-numeric: tabular-nums; }
+.adn-rasgos { margin: 0; display: grid; gap: 8px; }
+.adn-rasgos div { padding: 10px 14px; border-radius: 16px; background: var(--or-vidrio); border: 1px solid var(--or-borde); }
+.adn-rasgos dt { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--or-acento-claro); }
+.adn-rasgos dd { margin: 2px 0 0; font-size: 15px; line-height: 1.4; color: #fff; }
+.adn-recs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adn-rec { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border-radius: 16px; border: 1px solid var(--or-borde); background: var(--or-vidrio); text-align: left; font-size: 15px; font-weight: 650; }
+.adn-rec b { flex: 0 0 auto; min-width: 52px; padding: 3px 8px; border-radius: 999px; background: var(--or-acento); color: #fff; font-size: 13px; text-align: center; }
+.adn-rec:hover { background: rgba(255, 255, 255, .12); }
+@media (max-width: 360px) { .adn-valores { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Estela crítica ---------- */
+.cb .or-pasos.cb-pasos { margin: 0 0 6px; }
+.cb-estrellas { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+.cb .cb-estrella { width: 52px; height: 52px; border: 0; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: rgba(255, 255, 255, .28); transition: transform .15s ease, color .15s ease; }
+.cb .cb-estrella.on { color: #ffcc00; }
+.cb-estrella:hover { transform: scale(1.1); }
+.cb-palabra { min-height: 1.4em; margin: 6px 0 0; text-align: center; font-size: 16px; font-weight: 700; color: #fff; }
+.cb-chips { margin-bottom: 6px; }
+.cb-etiqueta { display: block; margin: 16px 0 6px; font-size: 14px; font-weight: 650; color: #dedcf0; }
+.cb-etiqueta span { font-weight: 500; color: var(--or-gris); }
+.cb-texto { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--or-borde); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-size: 15.5px; line-height: 1.5; resize: vertical; }
+.cb-texto:focus { outline: 2px solid var(--or-acento-claro); outline-offset: 1px; }
+.cb-texto-grande { min-height: 132px; }
+.cb-resumen { margin: 0; }
+.cb-mini-estrellas { font-size: 22px; letter-spacing: 2px; color: #ffcc00; }
+.cb-mini-estrellas i { font-style: normal; color: rgba(255, 255, 255, .25); }
+.cb-nota { margin: 8px 0 0; }
+.cb .or-pie .or-grande { flex: 1 1 100%; }
+.cb .or-empezar:disabled { opacity: .45; cursor: default; }
+body.contraste-alto .adn-rasgos div, body.contraste-alto .adn-rec, body.contraste-alto .cb-texto { border-color: #fff; }

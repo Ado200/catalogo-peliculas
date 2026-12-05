@@ -167,7 +167,11 @@
     if (r.tema) animo = new RegExp(r.tema.genero, "i").test(g) ? 1 : .1;
     // Tus gustos
     let gusto = .5;
-    g.split(",").map(x => x.trim()).forEach(x => {
+    const cer = window.Cerebro && Cerebro.listo() ? Cerebro.afinidad(c.p) : null;
+    if (cer) {
+      gusto = cer.pct / 100;
+      if (cer.pct >= 70 && cer.razones[0]) razones.push({ peso: .35 + (cer.pct - 70) / 100, texto: cer.razones[0].charAt(0).toUpperCase() + cer.razones[0].slice(1) });
+    } else g.split(",").map(x => x.trim()).forEach(x => {
       if (media[x] && media[x] >= 3.5) {
         const v = .5 + (media[x] - 3.5) / 3;
         if (v > gusto) { gusto = v; razones.push({ peso: .4 + (media[x] - 4) / 4, texto: x + ": tu promedio " + media[x].toFixed(1) + " ★" }); }
