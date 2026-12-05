@@ -4,6 +4,13 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "fase-2-cine", titulo: "Modo Función, tema de la película y la app en computadora", items: [
+      "Modo Función: al tocar «Empezar», la pantalla se oscurece con la luz del póster y te dice a qué hora termina.",
+      "Inicio muestra la función en curso. Al terminar, te pregunta si la terminaste y Estela te pregunta qué te pareció.",
+      "Tema de la película: la app toma el color del póster de lo que vas a ver. Se apaga en Ajustes.",
+      "En computadora: barra lateral, Inicio en dos columnas, más pósters por fila y la ficha en un panel a la derecha.",
+      "Corrección: el botón de configuración ya abre su ventana también desde Inicio."
+    ] },
     { id: "cerebro", titulo: "Cerebro de gustos, tu ADN cinéfilo y Estela crítica", items: [
       "Las recomendaciones aprenden de ti: cada calificación cuenta respecto a tu promedio, y lo que descartas también enseña.",
       "Cada pendiente muestra cuánto coincide contigo y por qué: «77 % para ti: dirige Denis Villeneuve».",

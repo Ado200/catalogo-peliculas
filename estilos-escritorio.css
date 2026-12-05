@@ -1,0 +1,85 @@
+/* ===== Fase 2 · La app en computadora (1100 px o más; app-32-escritorio.js) =====
+   Barra lateral en lugar de la barra inferior, contenido ancho, Inicio en dos columnas,
+   cuadrícula de pósters más densa y la ficha como panel lateral.
+   Los selectores repiten el id (#tabbar#tabbar) para ganar a las reglas con !important del teléfono. ===== */
+.lado-marca { display: none; }
+
+@media (min-width: 1100px) {
+  :root { --lado: 240px; }
+
+  /* ---------- Barra lateral ---------- */
+  body.con-sesion { padding-left: var(--lado); padding-bottom: 0; }
+  #tabbar#tabbar {
+    position: fixed !important; top: 0 !important; bottom: 0 !important; left: 0 !important; right: auto !important;
+    width: var(--lado) !important; min-height: 0 !important; transform: none !important;
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important;
+    gap: 4px !important; padding: 22px 14px !important; border-radius: 0 !important;
+    border: 0 !important; border-right: 1px solid var(--borde) !important;
+    background: rgba(255, 255, 255, .72) !important; box-shadow: none !important;
+    -webkit-backdrop-filter: saturate(160%) blur(20px) !important; backdrop-filter: saturate(160%) blur(20px) !important;
+  }
+  body.oscuro #tabbar#tabbar { background: rgba(18, 18, 20, .78) !important; }
+  body.premiere #tabbar#tabbar { background: rgba(20, 18, 16, .9) !important; }
+  #tabbar#tabbar .indicador, #tabbar#tabbar .lg-indicador { display: none !important; }
+  #tabbar#tabbar .lado-marca { flex: 0 0 auto !important; display: flex; align-items: center; gap: 11px; height: auto !important; padding: 2px 10px 22px; font-size: 17px; font-weight: 750; letter-spacing: -.01em; color: var(--texto); }
+  #tabbar#tabbar .lado-marca img { flex: 0 0 34px; display: block; width: 34px !important; height: 34px !important; border-radius: 9px; }
+  #tabbar#tabbar .tab-pastilla {
+    flex: 0 0 auto !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important;
+    padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  #tabbar#tabbar button[data-tab] {
+    flex: 0 0 auto !important; width: 100% !important; max-width: none !important; min-width: 0 !important; height: auto !important; min-height: 46px !important;
+    display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important;
+    padding: 0 14px !important; border-radius: 12px !important; font-size: 15px !important; font-weight: 600 !important; aspect-ratio: auto !important;
+    color: var(--texto) !important; background: transparent !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important;
+  }
+  #tabbar#tabbar button[data-tab] .ico { flex: 0 0 24px !important; display: grid !important; place-items: center; width: 24px !important; height: 24px !important; margin: 0 !important; padding: 0 !important; font-size: 0 !important; }
+  #tabbar#tabbar button[data-tab] .ico svg { width: 22px !important; height: 22px !important; }
+  #tabbar#tabbar button[data-tab]::after { display: none !important; }
+  #tabbar#tabbar button[data-tab]:hover { background: rgba(118, 118, 128, .12) !important; }
+  #tabbar#tabbar button[data-tab].activa { color: var(--azul) !important; background: rgba(118, 118, 128, .14) !important; font-weight: 700 !important; }
+  body.tema-peli:not(.contraste-alto) #tabbar#tabbar button[data-tab].activa { color: var(--peli-texto) !important; background: rgba(var(--peli-1), .16) !important; }
+  #tabbar#tabbar button[data-tab]:focus-visible { outline: 2px solid var(--azul) !important; outline-offset: 2px !important; }
+  /* Lo que en el teléfono está oculto (Mis Listas, Yo) sigue oculto */
+  #tabbar#tabbar button[data-tab="yo"], #tabbar#tabbar button[data-tab="listas"], #tabbar#tabbar button[hidden],
+  #tabbar#tabbar button[style*="display:none"], #tabbar#tabbar button[style*="display: none"] { display: none !important; }
+  /* Buscar: la letra vuelve (en el teléfono es solo el círculo con la lupa) */
+  #tabbar#tabbar > button[data-tab="buscar"] { order: 0; }
+
+  /* Estela, abajo de la barra lateral */
+  #estelaMini#estelaMini { left: 14px !important; right: auto !important; bottom: 18px !important; transform: none !important; width: calc(var(--lado) - 28px) !important; max-width: none !important; }
+
+  /* ---------- Contenido ancho ---------- */
+  #app { max-width: 1220px !important; padding-left: 32px !important; padding-right: 32px !important; box-sizing: border-box; margin-left: auto !important; margin-right: auto !important; }
+  #app > header { margin-left: 0 !important; margin-right: 0 !important; }
+  #app #lista { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+  #lista.en-rejilla { grid-template-columns: repeat(auto-fill, minmax(var(--celda-escritorio, 160px), 1fr)) !important; gap: 22px 16px !important; }
+
+  /* ---------- Inicio en dos columnas ---------- */
+  body.tu-hoy #inicioBloques {
+    display: grid !important; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); column-gap: 24px; align-items: start;
+  }
+  body.tu-hoy #inicioBloques > * { grid-column: 1 / -1; min-width: 0; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; justify-self: stretch; }
+  body.tu-hoy #inicioBloques > #recomendaciones { padding-left: 0 !important; padding-right: 0 !important; }
+  body.tu-hoy #inicioBloques > #decision,
+  body.tu-hoy #inicioBloques > #enFuncion,
+  body.tu-hoy #inicioBloques > #tuNoche,
+  body.tu-hoy #inicioBloques > #continuar { grid-column: 1; }
+  body.tu-hoy #inicioBloques > #bandeja,
+  body.tu-hoy #inicioBloques > #duoHuella,
+  body.tu-hoy #inicioBloques > #clima { grid-column: 2; }
+  body.tu-hoy #inicioBloques > #bandeja { grid-row: span 2; }
+  body.tu-hoy .dc-empezar { min-width: 0 !important; }
+
+  /* ---------- La ficha como panel lateral ---------- */
+  html body #modal.fc.abierto { justify-content: flex-end !important; align-items: stretch !important; padding: 0 !important; }
+  html body #modal.fc .ventana {
+    width: min(660px, 50vw) !important; max-width: none !important; height: 100vh !important; height: 100dvh !important; max-height: none !important;
+    border-radius: 28px 0 0 28px !important; margin: 0 !important;
+  }
+  html body #modal.fc.abierto .ventana { animation: ladoEntra .34s cubic-bezier(.22, .9, .3, 1) both !important; }
+  @keyframes ladoEntra { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { html body #modal.fc.abierto .ventana { animation: none !important; } }
+}

@@ -1,0 +1,127 @@
+/* ===== Fase 2 · Modo Función y tema de la película (app-31-funcion.js) =====
+   La función siempre es oscura (es la sala de cine): texto blanco sobre negro con la luz del póster
+   en las orillas, nunca detrás del texto. ===== */
+
+/* ---------- Pantalla de la función ---------- */
+.fn {
+  --fn-1: 118, 128, 150; --fn-2: 86, 96, 118; --fn-3: 46, 52, 66; --fn-acento: 201, 193, 255;
+  position: fixed; inset: 0; z-index: 80; display: flex; justify-content: center;
+  background: #050408; color: #f7f6fb; overflow: hidden;
+  opacity: 0; transition: opacity .4s ease;
+}
+.fn[hidden] { display: none; }
+.fn.abierto { opacity: 1; }
+body.funcion-abierta { overflow: hidden; }
+.fn-luz { position: absolute; inset: 0; pointer-events: none; }
+.fn-luz span { position: absolute; width: 90vmax; height: 90vmax; border-radius: 50%; transition: background 1.2s ease; }
+.fn-luz-1 { left: -45vmax; top: -50vmax; background: radial-gradient(circle, rgba(var(--fn-1), .7), transparent 62%); animation: fnRespira 13s ease-in-out infinite alternate; }
+.fn-luz-2 { right: -50vmax; top: -10vmax; background: radial-gradient(circle, rgba(var(--fn-2), .55), transparent 62%); animation: fnRespira 17s ease-in-out -6s infinite alternate; }
+.fn-luz-3 { left: -20vmax; bottom: -62vmax; background: radial-gradient(circle, rgba(var(--fn-3), .6), transparent 62%); animation: fnRespira 15s ease-in-out -3s infinite alternate; }
+/* Centro oscuro: el texto siempre queda sobre casi negro */
+.fn::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 55% at 50% 58%, rgba(5, 4, 8, .82), rgba(5, 4, 8, .35) 70%, transparent); }
+@keyframes fnRespira { from { transform: scale(1) translate(0, 0); opacity: .75; } to { transform: scale(1.12) translate(2%, 3%); opacity: 1; } }
+.fn-hoja {
+  position: relative; z-index: 1; width: 100%; max-width: 520px; display: flex; flex-direction: column;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 22px calc(18px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; transform: scale(.985); transition: transform .45s cubic-bezier(.22, .9, .3, 1);
+}
+.fn.abierto .fn-hoja { transform: none; }
+.fn button, .fn a { font: inherit; cursor: pointer; }
+.fn button > *, .fn a > * { pointer-events: none; }
+.fn :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.fn .fn-titulo:focus, .fn .fn-titulo:focus-visible { outline: none !important; box-shadow: none !important; }
+.fn .sr-solo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.fn-cabeza { display: flex; align-items: center; min-height: 56px; }
+.fn-marca { margin: 0; display: inline-flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .9); }
+.fn-punto { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4f; box-shadow: 0 0 0 4px rgba(255, 90, 79, .22); animation: fnPulso 2.4s ease-in-out infinite; }
+@keyframes fnPulso { 50% { box-shadow: 0 0 0 7px rgba(255, 90, 79, .08); } }
+.fn-cerrar { margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; }
+.fn-cerrar:hover { background: rgba(255, 255, 255, .2); }
+
+.fn-cuerpo { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px 0 4px; }
+.fn-poster-marco { line-height: 0; }
+.fn-poster { display: block; width: clamp(110px, min(52vw, 30vh), 240px); aspect-ratio: 2 / 3; height: auto; object-fit: cover; border-radius: 18px; background: rgba(255, 255, 255, .08);
+  box-shadow: 0 26px 70px rgba(var(--fn-1), .55), 0 12px 30px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .08); }
+.fn-sin-poster { display: grid; place-items: center; font-size: 72px; font-weight: 800; color: rgba(255, 255, 255, .85); background: linear-gradient(160deg, rgba(var(--fn-1), .9), rgba(var(--fn-3), .9)); }
+.fn-ep { margin: 20px 0 0; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgb(var(--fn-acento)); }
+.fn-titulo { margin: 18px 0 0; font-size: clamp(26px, 7.4vw, 36px); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: #fff; text-wrap: balance; }
+.fn-ep + .fn-titulo { margin-top: 6px; }
+.fn-horario { margin: 10px 0 0; font-size: 16.5px; line-height: 1.45; color: rgba(255, 255, 255, .9); }
+.fn-horario b { color: #fff; font-weight: 700; white-space: nowrap; }
+.fn-progreso { width: 100%; max-width: 340px; height: 6px; margin: 24px auto 0; border-radius: 999px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.fn-progreso span { display: block; height: 100%; min-width: 6px; border-radius: inherit; background: linear-gradient(90deg, rgb(var(--fn-acento)), #fff); transition: width 1s ease; }
+.fn-falta { margin: 10px 0 0; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, .92); font-variant-numeric: tabular-nums; }
+.fn-ritual { margin: 14px 0 0; max-width: 30ch; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, .86); }
+.fn-pregunta { margin: 22px 0 0; font-size: 20px; font-weight: 700; color: #fff; }
+.fn-fin { margin: 0 0 4px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 64px; line-height: 1; color: #fff; text-shadow: 0 0 40px rgba(var(--fn-1), .9); }
+
+.fn-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.fn-boton { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; font-size: 15.5px; font-weight: 650; text-decoration: none; }
+.fn-sec { border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .1); color: #fff; }
+.fn-sec:hover { background: rgba(255, 255, 255, .18); }
+.fn-pie { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 26px auto 0; }
+.fn-principal { min-height: 54px; border: 0; background: #fff; color: #101014; font-size: 17px; font-weight: 700; }
+.fn-principal:hover { background: #ececf2; }
+.fn-ancho { width: 100%; }
+.fn-texto-boton { min-height: 44px; border: 0; background: none; color: rgba(255, 255, 255, .88); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-height: 700px) { .fn-titulo { margin-top: 12px; } .fn-progreso { margin-top: 16px; } .fn-acciones { margin-top: 16px; } .fn-pie { margin-top: 16px; } }
+@media (prefers-reduced-motion: reduce) {
+  .fn, .fn-hoja { transition: none; }
+  .fn-luz span, .fn-punto { animation: none; }
+}
+body.contraste-alto .fn-luz { display: none; }
+body.contraste-alto .fn-sec { border-color: #fff; }
+
+/* ---------- «En función» en Inicio ---------- */
+body.tu-hoy #inicioBloques > #enFuncion { order: 2 !important; }
+body.con-funcion #inicioBloques > #decision { display: none !important; }
+.en-funcion[hidden] { display: none !important; }
+.en-funcion { --fn-1: 118, 128, 150; --fn-2: 86, 96, 118; --fn-3: 46, 52, 66; --fn-acento: 201, 193, 255; margin: 0 0 14px; }
+.ef-tarjeta {
+  position: relative; width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  padding: 14px 16px 20px; border: 0; border-radius: 24px; overflow: hidden; text-align: left; color: #fff; font: inherit; cursor: pointer;
+  background: radial-gradient(120% 160% at 0% 0%, rgba(var(--fn-1), .75), transparent 62%), radial-gradient(90% 140% at 100% 100%, rgba(var(--fn-2), .5), transparent 60%), #0b0a10;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .22);
+}
+.ef-tarjeta > * { pointer-events: none; }
+.ef-poster { display: block; width: 56px; height: 84px; border-radius: 12px; object-fit: cover; box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
+.ef-poster.fn-sin-poster { font-size: 28px; }
+.ef-texto { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ef-marca { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.ef-titulo { font-size: 18px; font-weight: 750; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ef-ep { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.ef-dato { font-size: 14px; color: rgba(255, 255, 255, .92); }
+.ef-volver { align-self: center; padding: 9px 16px; border-radius: 999px; background: #fff; color: #101014; font-size: 14.5px; font-weight: 700; }
+.ef-barra { position: absolute; left: 16px; right: 16px; bottom: 9px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.ef-barra span { display: block; height: 100%; border-radius: inherit; background: #fff; }
+.ef-tarjeta:focus-visible { outline: 3px solid var(--azul, #0a84ff); outline-offset: 3px; }
+@media (max-width: 360px) { .ef-volver { display: none; } }
+body.contraste-alto .ef-tarjeta { background: #000; border: 2px solid #fff; }
+
+/* ---------- Bandeja: aviso de la función ---------- */
+.bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .12); color: #c62f24; }
+body.oscuro .bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .2); color: #ff8b82; }
+
+/* ---------- Ficha: «Empezar función» ---------- */
+#modal.fc .fc-decidir span:has(.fc-funcion) { display: block; }
+#modal.fc .fc-decidir .fc-funcion {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 2px 0 4px; padding: 0 16px;
+  border: 0; border-radius: 999px; background: var(--fc-boton, #0a84ff); color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
+}
+#modal.fc .fc-decidir .fc-funcion .fc-ico { display: inline-block; color: #fff; }
+#modal.fc .fc-decidir .fc-funcion:hover { filter: brightness(1.08); }
+
+/* ---------- Tema de la película ---------- */
+body.tema-peli:not(.contraste-alto) {
+  background-image:
+    radial-gradient(75% 52% at 12% -10%, rgba(var(--peli-1), .3), transparent 70%),
+    radial-gradient(60% 45% at 95% -8%, rgba(var(--peli-2), .22), transparent 70%);
+  background-repeat: no-repeat; background-attachment: fixed;
+}
+body.oscuro.tema-peli:not(.contraste-alto) {
+  background-image:
+    radial-gradient(75% 52% at 12% -10%, rgba(var(--peli-1), .42), transparent 70%),
+    radial-gradient(60% 45% at 95% -8%, rgba(var(--peli-2), .3), transparent 70%);
+}
+body.tema-peli:not(.contraste-alto):not(.en-buscar) #tabbar button.activa { color: var(--peli-texto) !important; }

@@ -2808,3 +2808,7 @@ body.oscuro {
   --vt-sombra-reposo: 0 1px 2px rgba(0,0,0,.35);
   --vt-sombra-elevada: 0 10px 28px rgba(0,0,0,.5);
 }
+
+/* ===== Fase 2: la ventana de configuración (⚙) también se abre desde Inicio.
+   Es de la zona del catálogo y en Inicio quedaba oculta: solo se veía el velo oscuro. ===== */
+#panelAvanzados.abierto.fuera-zona { display: grid !important; }

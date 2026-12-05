@@ -120,6 +120,8 @@
     return mejor;
   }
   const PALETA_NEUTRA = [[118, 128, 150], [86, 96, 118], [46, 52, 66]];
+  // Los mismos cálculos de color para el Modo Función y el tema de la película (app-31)
+  window.ColorPoster = { luminancia, contraste, conContraste, masVivo, mezcla, aHsl, deHsl };
 
   function ponerColores(pal) {
     const base = pal && pal.length ? pal.concat(pal, pal).slice(0, 3) : PALETA_NEUTRA;
@@ -288,6 +290,12 @@
       partes.push(esSerie(p)
         ? icono("reloj", 16) + 'Un episodio terminaría a las <b class="fc-fin" data-min="' + min + '">' + esc(horaFin(min)) + '</b>'
         : icono("reloj", 16) + 'Si empiezas ahora, termina a las <b class="fc-fin" data-min="' + min + '">' + esc(horaFin(min)) + '</b>');
+    }
+    // Modo Función (app-31): la pantalla de sala con la hora de término
+    if (min && window.ModoFuncion && (esSerie(p) || !estadoDe(p).vista)) {
+      partes.push('<button type="button" class="fc-funcion" data-funcion="' + esc(p.titulo) + '">' +
+        '<svg class="fc-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>' +
+        (esSerie(p) ? "Empezar episodio" : "Empezar función") + '</button>');
     }
     // Coincidencia con tus gustos (app-29), solo en lo que aún no ves
     const fr = !estadoDe(p).vista && window.Cerebro ? Cerebro.frase(p) : null;
