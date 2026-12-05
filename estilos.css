@@ -2057,7 +2057,7 @@ button:active, .pildora:active, .chipc:active, .etiqueta:active,
   button:active, .pildora:active, .chipc:active, .tarjeta:active, #tabbar button:active { transform: none !important; }
 }
 
-/* ===== Inicio adaptativo: contenedor en columna (el orden lo decide app.js) ===== */
+/* ===== Inicio adaptativo: contenedor en columna (el orden lo decide app-10-fases-y-diagnostico.js) ===== */
 .inicio-bloques { display: flex; flex-direction: column; }
 
 /* ===== Continuidad: la portada se transforma en la ficha con un resorte suave ===== */

@@ -1,0 +1,17 @@
+# Descargas a medias y copias de respaldo
+*.crdownload
+*.part
+*.zip
+
+# Archivos del sistema y del editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# Variables y claves locales (nunca al repositorio)
+.env
+.env.*
