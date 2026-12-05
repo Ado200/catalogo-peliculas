@@ -330,8 +330,8 @@ function actualizarResumenSemana() {
 
   const desde = diaISODesde(6);
   const vistasSemana = Nucleo.datos.peliculas().filter(p => {
-    const m = Nucleo.datos.marcas()[p.titulo] || {};
-    return m.vista && m.vistaDesde && m.vistaDesde >= desde && m.vistaDesde <= hoy;
+    const f = fechaVistaDe(Nucleo.datos.marcas()[p.titulo]);
+    return f && f >= desde && f <= hoy;
   });
   const pendLargas = Nucleo.datos.peliculas().filter(p => {
     const d = diasPendiente(p);
@@ -452,7 +452,7 @@ function renderEstaSemana() {
     ? planes.map(({ p, m }) =>
         '<div class="dest-fila">' +
           '<div><b>' + esc(p.titulo) + '</b>' +
-          '<div class="meta">' + esc(etiquetaDia(m.conFecha)) + ' · ' + esc(m.conFecha) +
+          '<div class="meta">' + esc(etiquetaDia(m.conFecha)) + ' · ' + esc(fechaCorta(m.conFecha)) +
           (m.conQuien ? ' · con ' + esc(m.conQuien) : '') + '</div></div>' +
         '</div>'
       ).join("")
@@ -667,7 +667,7 @@ function preguntasFichaHtml(p) {
   if (!lista.length) return "";
   return '<details class="historial"><summary>Mis respuestas (' + lista.length + ')</summary><ul>' +
     lista.slice().sort((a, b) => b.f.localeCompare(a.f)).map(e =>
-      '<li>' + esc(e.f.split("-").reverse().join("/")) + ' · ' + esc(e.p) + '<br>' + esc(e.r) + '</li>'
+      '<li>' + esc(fechaCorta(e.f) || e.f) + ' · ' + esc(e.p) + '<br>' + esc(e.r) + '</li>'
     ).join("") +
     '</ul></details>';
 }

@@ -15,8 +15,9 @@ function vistasPorMes() {
   const anio = new Date().getFullYear();
   const conteo = new Array(12).fill(0);
   Object.entries(Nucleo.datos.marcas()).forEach(([titulo, m]) => {
-    if (!m || !m.vista || !m.vistaDesde) return;
-    const f = new Date(m.vistaDesde + "T00:00:00");
+    const iso = fechaVistaDe(m);
+    if (!iso) return;
+    const f = fechaDeISO(iso);
     if (f.getFullYear() === anio) conteo[f.getMonth()]++;
   });
   return conteo;

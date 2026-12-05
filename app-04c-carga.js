@@ -70,8 +70,10 @@ function guardarCopiaHoja(filas) {
 function mostrarBannerOffline(fechaISO) {
   const b = document.getElementById("bannerSinConexion");
   if (!b) return;
-  const fecha = fechaISO ? new Date(fechaISO).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  b.textContent = "Sin conexión: viendo la copia" + (fecha ? " del " + fecha : "") + ". Tus cambios se guardan aquí y se suben al volver la conexión.";
+  const d = fechaISO ? new Date(fechaISO) : null;
+  // La fecha va entre paréntesis para no terminar en «p. m..»
+  const cuando = d && !isNaN(d) ? " (" + fechaRelativa(isoDeFecha(d)) + ", " + d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }) + ")" : "";
+  b.textContent = "Sin conexión: estás viendo la copia guardada" + cuando + ". Tus cambios se guardan aquí y se suben al volver la conexión.";
   b.hidden = false;
 }
 

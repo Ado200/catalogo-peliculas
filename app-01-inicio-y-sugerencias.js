@@ -68,6 +68,17 @@ function minutos(p) {
   return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
 }
 
+// Una serie guarda en «duracion» lo que dura un episodio, no la serie completa
+function esSerie(p) { return /serie/i.test(String((p && p.tipo) || "")); }
+
+// Minutos → «2 h 15 min», «55 min» o «2 h»
+function duracionTexto(min) {
+  min = Math.round(Number(min) || 0);
+  if (min <= 0) return "";
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? h + " h" + (m ? " " + m + " min" : "") : m + " min";
+}
+
 function enRangoDuracion(p, valor) {
   if (!valor) return true;
   const m = minutos(p);

@@ -78,7 +78,7 @@
     const fin = d.getDay() === 0 || d.getDay() === 6;
     const viejos = L.pendientes.filter(p => { const f = (L.m[p.titulo] || {}).pendienteDesde; return f && diasDesde(f) > 30; }).length;
     const desde = lunesIso();
-    const vistasSem = L.vistas.filter(p => (L.m[p.titulo] || {}).vistaDesde >= desde).length;
+    const vistasSem = L.vistas.filter(p => fechaVistaDe(L.m[p.titulo]) >= desde).length;
     const sinCal = L.vistas.filter(p => !estadoDe(p).estrellas).length;
     let categoria;
     if (viejos > 0) categoria = "pendientes";
@@ -109,7 +109,7 @@
   // ---------- Tu noche ----------
   let minutosNoche = 120;
   function planNoche(L) {
-    const pool = peliculas.filter(p => !estadoDe(p).vista && minutosDe(p) > 0);
+    const pool = peliculas.filter(p => !estadoDe(p).vista && !esSerie(p) && minutosDe(p) > 0);
     pool.sort((a, b) => ((L.m[b.titulo] || {}).pendiente ? 1 : 0) - ((L.m[a.titulo] || {}).pendiente ? 1 : 0));
     const elegidas = [];
     let usado = 0;
@@ -141,7 +141,7 @@
       : '<p class="ia-vacio">No tengo películas sin ver que quepan en ese tiempo.</p>';
     $("tuNoche").innerHTML =
       '<div class="ia-cabecera"><h3>Tu noche</h3><div class="ia-pastillas">' + botones + '</div></div>' +
-      '<p class="ia-sub">' + (elegidas.length ? elegidas.length + " películas · " + Math.round(usado / 60 * 10) / 10 + " h, de ligeras a intensas" : "") + '</p>' +
+      '<p class="ia-sub">' + (elegidas.length ? elegidas.length + (elegidas.length === 1 ? " película · " : " películas · ") + duracionTexto(usado) + (elegidas.length > 1 ? ", de ligeras a intensas" : "") : "") + '</p>' +
       lista;
   }
 
@@ -177,13 +177,13 @@
   // ---------- Tu huella del año (vistas, minutos, racha de semanas) ----------
   function renderSemana(L) {
     const anio = String(new Date().getFullYear());
-    const vistasAnio = L.vistas.filter(p => String((L.m[p.titulo] || {}).vistaDesde || "").slice(0, 4) === anio);
+    const vistasAnio = L.vistas.filter(p => fechaVistaDe(L.m[p.titulo]).slice(0, 4) === anio);
     const minutos = vistasAnio.reduce((s, p) => s + minutosDe(p), 0);
     const meta = Number(localStorage.getItem("meta_anual") || 24);
     const pct = Math.min(100, Math.round(vistasAnio.length / meta * 100));
     const q = n => String(n).padStart(2, "0");
     const claveSemana = d => d.getFullYear() + "-" + q(d.getMonth() + 1) + "-" + q(d.getDate());
-    const semanas = new Set(L.vistas.map(p => (L.m[p.titulo] || {}).vistaDesde).filter(Boolean).map(f => {
+    const semanas = new Set(L.vistas.map(p => fechaVistaDe(L.m[p.titulo])).filter(Boolean).map(f => {
       const d = new Date(f + "T12:00:00");
       d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
       return claveSemana(d);

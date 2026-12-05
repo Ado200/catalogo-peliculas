@@ -760,7 +760,7 @@ body[data-pestana="pendientes"] .aviso-opciones::-webkit-scrollbar-thumb { backg
 .noche-tarjeta img, .noche-tarjeta .noche-sin{width:90px !important;height:135px !important;border-radius:16px !important;box-shadow:0 8px 20px rgba(0,0,0,.18)}
 .noche-info h3{font-size:18px !important;font-weight:700;line-height:1.2;margin:0 0 6px !important}
 .noche-info p{font-size:13px !important;margin:0 0 12px !important;line-height:1.4}
-.noche-acciones{flex-wrap:nowrap !important;gap:8px !important}
+.noche-acciones{flex-wrap:wrap !important;gap:8px !important}
 .noche-acciones button{flex:0 0 auto;height:38px;padding:0 16px !important;font-size:14px !important;font-weight:600;border-radius:999px !important;white-space:nowrap;transition:transform .15s ease}
 .noche-acciones button:active{transform:scale(.96)}
 .noche-acciones button.principal{background:var(--azul) !important;color:#fff !important}
@@ -1038,7 +1038,8 @@ body[data-pestana="pendientes"] .aviso-opciones::-webkit-scrollbar-thumb { backg
 .capsula-stats b{display:block;font-size:17px}
 .capsula-stats span{font-size:12px;color:var(--gris)}
 .ventana-larga{max-height:85vh;overflow:auto;max-width:440px}
-.ventana-larga h4{margin:14px 0 6px;font-size:14px;text-transform:capitalize}
+.ventana-larga h4{margin:14px 0 6px;font-size:14px}
+.ventana-larga h4::first-letter{text-transform:uppercase}
 .ventana-larga ol{margin:0 0 0 18px;padding:0}
 .diario-entrada{padding:8px 0;border-bottom:1px solid rgba(0,0,0,.08)}
 .diario-entrada p{margin:4px 0 0;font-size:14px;color:var(--gris)}
@@ -1412,6 +1413,8 @@ body.con-reproductor #chatAbrir, body.con-reproductor #chatPanel { display:none 
   font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gris); margin:0 0 10px; }
 #estaSemana, #recomendaciones, #pregunta, #bienvenida { margin-top:28px; }
 #estaSemana, #recomendaciones { padding:0 16px; max-width:960px; margin-left:auto; margin-right:auto; }
+/* Dentro de Inicio (columna flexible) los márgenes automáticos los encogían al ancho de su contenido: 976 px en celular */
+#estaSemana, #recomendaciones { width:100%; box-sizing:border-box; min-width:0; }
 /* Vistas y Pendientes: resumen en tarjetas y títulos de bloque más limpios */
 .pest-hero { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:6px 0 18px; }
 .pest-stat { background:var(--tarjeta); border:1px solid var(--borde); border-radius:20px; padding:14px 12px; box-shadow:var(--sombra); }

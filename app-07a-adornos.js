@@ -144,7 +144,7 @@ function planearNoche(minutosPedidos, tema, dir) {
     return true;
   });
   if (!base.length) return { error: tema === "libre" ? "No tienes películas sin ver en tu catálogo. Agrega algunas o marca pendientes." : "Ya no te quedan películas sin ver de ese tema. ¿Probamos con otro género?" };
-  const pool = base.map(p => ({ p, m: minutos(p) })).filter(x => x.m > 0);
+  const pool = base.filter(p => !esSerie(p)).map(p => ({ p, m: minutos(p) })).filter(x => x.m > 0);
   if (!pool.length) return { error: "Ninguna de estas películas tiene duración escrita. Revisa la columna «duracion» de la hoja, por ejemplo «1 h 45 min»." };
 
   const GAP = 10, MAX = 5;

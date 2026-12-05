@@ -82,7 +82,7 @@ function heroPestana(tipo, items, extras) {
   const tile = (n, t, acento) => '<div class="pest-stat' + (acento ? ' acento' : '') + '"><b>' + n + '</b><span>' + t + '</span></div>';
   if (tipo === "vistas") {
     const mes = hoyLocalISO().slice(0, 7);
-    const delMes = items.filter(p => String((Nucleo.datos.marcas()[p.titulo] || {}).vistaDesde || "").slice(0, 7) === mes).length;
+    const delMes = items.filter(p => vistaEnPeriodo(Nucleo.datos.marcas()[p.titulo], mes)).length;
     const conNota = items.filter(p => (Nucleo.datos.marcas()[p.titulo] || {}).estrellas || estadoDe(p).estrellas);
     const prom = conNota.length ? (conNota.reduce((a, p) => a + Number(estadoDe(p).estrellas || 0), 0) / conNota.length).toFixed(1) : "–";
     return '<div class="pest-hero">' + tile(items.length, "vistas", false) + tile(delMes, "este mes", true) + tile("★ " + prom, "promedio", false) + '</div>';
@@ -210,7 +210,7 @@ function renderProximosCines() {
       const x = proximosCines[Number(t.dataset.prox)];
       const hoyTxt = hoyLocalISO();
       if (x) abrirVentanaSimple("ventanaProximo", x.titulo,
-        '<p class="meta">Se estrena el ' + esc(x.fecha) + '</p>' +
+        '<p class="meta">Se estrena ' + esc(fechaRelativa(x.fecha) || x.fecha) + '</p>' +
         '<p>' + esc(x.sinopsis || "Sin sinopsis por ahora.") + '</p>' +
         '<p class="meta">No está en tu catálogo todavía.</p>');
     });
@@ -431,7 +431,7 @@ function montarNotasFicha(p) {
     const nota = m.nota || "";
     panel.innerHTML = nota
       ? '<p class="nota-leer">' + esc(nota) + '</p>' +
-        (m.notaFecha ? '<div class="meta">Última edición: ' + esc(m.notaFecha) + '</div>' : '') +
+        (m.notaFecha ? '<div class="meta">Última edición: ' + esc(fechaRelativa(m.notaFecha) || m.notaFecha) + '</div>' : '') +
         '<div class="etiquetas-fila">' + etiquetasFichaHtml(nota) + '</div>' +
         '<button type="button" class="pildora" data-ir-editar>✎ Editar nota</button>'
       : '<p class="meta">Aún no tienes nota para esta película.</p>' +

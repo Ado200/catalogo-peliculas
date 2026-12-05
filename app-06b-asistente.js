@@ -738,11 +738,14 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
     const semanas = new Set();
     let vistasSemana = 0;
     const lunesEsta = lunesDe(new Date());
-    Nucleo.datos.peliculas().forEach(p => ((Nucleo.datos.marcas()[p.titulo] || {}).historial || []).forEach(h => {
-      if (h.a !== "vista") return;
-      semanas.add(lunesDe(new Date(h.f + "T12:00:00")));
-      if (String(h.f) >= lunesEsta) vistasSemana++;
-    }));
+    Nucleo.datos.peliculas().forEach(p => {
+      const m = Nucleo.datos.marcas()[p.titulo];
+      if (!m || !m.vista) return;
+      fechasVistaDe(m).forEach(f => {
+        semanas.add(lunesDe(new Date(f + "T12:00:00")));
+        if (f >= lunesEsta) vistasSemana++;
+      });
+    });
     let cursor = new Date(lunesEsta + "T12:00:00");
     if (!semanas.has(lunesEsta)) cursor = new Date(cursor.getTime() - 7 * 86400000);
     let racha = 0;
@@ -911,7 +914,7 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
       const conteo = {};
       const esteAno = /este ano|este año|de este ano|del ano/.test(n);
       const base = esteAno
-        ? vistasDe().filter(p => ((Nucleo.datos.marcas()[p.titulo] || {}).historial || []).some(h => h.a === "vista" && String(h.f).startsWith(year)))
+        ? vistasDe().filter(p => vistaEnPeriodo(Nucleo.datos.marcas()[p.titulo], year))
         : vistasDe();
       base.forEach(p => generosDe(p).forEach(g => { conteo[g] = (conteo[g] || 0) + 1; }));
       const top = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 2);
@@ -1656,7 +1659,7 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
   function estadisticasDeCine() {
     const vistas = vistasDe();
     const year = String(new Date().getFullYear());
-    const esteAno = vistas.filter(p => ((Nucleo.datos.marcas()[p.titulo] || {}).historial || []).some(h => h.a === "vista" && String(h.f).startsWith(year)));
+    const esteAno = vistas.filter(p => vistaEnPeriodo(Nucleo.datos.marcas()[p.titulo], year));
     const conteoGeneros = {};
     vistas.forEach(p => generosDe(p).forEach(g => { conteoGeneros[g] = (conteoGeneros[g] || 0) + 1; }));
     const generoFavorito = Object.entries(conteoGeneros).sort((a, b) => b[1] - a[1])[0];
@@ -1767,7 +1770,7 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
   // Resumen de la semana: lo que viste, tu mejor calificación y tus pendientes
   function resumenSemana() {
     const hace7 = isoLocal(new Date(Date.now() - 7 * 86400000));
-    const vistasSem = Nucleo.datos.peliculas().filter(p => ((Nucleo.datos.marcas()[p.titulo] || {}).historial || []).some(h => h.a === "vista" && String(h.f) >= hace7));
+    const vistasSem = Nucleo.datos.peliculas().filter(p => fechaVistaDe(Nucleo.datos.marcas()[p.titulo]) >= hace7);
     const pend = pendientesDe();
     const calificadas = vistasSem.filter(p => estadoDe(p).estrellas);
     let t = "Así va tu semana en cine.\n\n";

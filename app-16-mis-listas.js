@@ -149,7 +149,16 @@
     pintarHub();
     hub.hidden = false;
   }
+  // Los contadores se vuelven a pintar cuando llegan los datos (la lista se repinta) o cambia una marca
+  let repintarEnCurso = false;
+  function repintarSiVisible() {
+    if (hub.hidden || repintarEnCurso) return;
+    repintarEnCurso = true;
+    requestAnimationFrame(() => { repintarEnCurso = false; if (!hub.hidden) pintarHub(); });
+  }
+  new MutationObserver(repintarSiVisible).observe(lista, { childList: true });
   if (window.Nucleo) {
-    Nucleo.registrar("mis-listas", { version: "1.0", emite: [], escucha: [] });
+    Nucleo.on("marcas:cambiadas", repintarSiVisible, "mis-listas");
+    Nucleo.registrar("mis-listas", { version: "1.1", emite: [], escucha: ["marcas:cambiadas"] });
   }
 })();

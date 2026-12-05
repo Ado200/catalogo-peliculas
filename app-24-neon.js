@@ -22,7 +22,8 @@
   function marcarTarjetas() {
     if (!activo()) return;
     document.querySelectorAll("#lista .tarjeta[data-i]").forEach(el => {
-      const p = peliculas[Number(el.dataset.i)];
+      // data-i es la posición dentro de la lista visible (filtrada y ordenada), no del catálogo completo
+      const p = visibles[Number(el.dataset.i)];
       if (!p) return;
       const s = estadoDe(p);
       el.dataset.genero = generoClave(p);

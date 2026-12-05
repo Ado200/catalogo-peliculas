@@ -89,7 +89,7 @@ function candidataLunes(hoy) {
   const inicioAnt = new Date(inicioSem); inicioAnt.setDate(inicioAnt.getDate() - 7);
   const finAnt = new Date(inicioSem); finAnt.setDate(finAnt.getDate() - 1);
   const a = isoAuto(inicioAnt), b = isoAuto(finAnt);
-  const vistas = Nucleo.datos.peliculas().filter(p => { const d = String(mk(p.titulo).vistaDesde || ""); return mk(p.titulo).vista && d >= a && d <= b; }).length;
+  const vistas = Nucleo.datos.peliculas().filter(p => { const d = fechaVistaDe(mk(p.titulo)); return d && d >= a && d <= b; }).length;
   const pend = Nucleo.datos.peliculas().filter(p => mk(p.titulo).pendiente && !mk(p.titulo).vista && !mk(p.titulo).descartada).length;
   const reto = retoActual();
   const planes = recordatoriosActivos().length;

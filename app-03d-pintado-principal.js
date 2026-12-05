@@ -157,7 +157,7 @@ function pintarPestana() {
   } else if (pestana === "vistas") {
     titulo = "Vistas";
     items = Nucleo.datos.peliculas().filter(p => estadoDe(p).vista)
-      .sort((a, b) => String((Nucleo.datos.marcas()[b.titulo] || {}).vistaDesde || "").localeCompare(String((Nucleo.datos.marcas()[a.titulo] || {}).vistaDesde || "")));
+      .sort((a, b) => fechaVistaDe(Nucleo.datos.marcas()[b.titulo]).localeCompare(fechaVistaDe(Nucleo.datos.marcas()[a.titulo])));
     $("toolbarVistas").style.display = "flex";
     const personas = [...new Set(Nucleo.datos.peliculas().map(p => (Nucleo.datos.marcas()[p.titulo] || {}).vistaCon).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, "es"));
@@ -168,9 +168,10 @@ function pintarPestana() {
     if (selP.value) items = items.filter(p => (Nucleo.datos.marcas()[p.titulo] || {}).vistaCon === selP.value);
     extra = p => {
       const m = Nucleo.datos.marcas()[p.titulo] || {};
-      return (m.vistaDesde ? '<div class="meta" style="margin-top:6px">Vista el ' + esc(m.vistaDesde) + (m.vistaCon ? ' con ' + esc(m.vistaCon) : '') + '</div>' : '') +
+      const fv = fechaVistaDe(m);
+      return (fv ? '<div class="meta" style="margin-top:6px">Vista ' + esc(fechaRelativa(fv)) + (m.vistaCon ? ' con ' + esc(m.vistaCon) : '') + '</div>' : '') +
         (m.nota ? '<details class="nota-recuerdo"><summary>Ver mi nota</summary><p class="nota-corta">' + esc(String(m.nota)) + '</p>' +
-          (m.notaFecha ? '<div class="meta">Editada: ' + esc(m.notaFecha) + '</div>' : '') + '</details>' : '');
+          (m.notaFecha ? '<div class="meta">Editada ' + esc(fechaRelativa(m.notaFecha) || m.notaFecha) + '</div>' : '') + '</details>' : '');
     };
   }
 

@@ -56,9 +56,9 @@ function abrirMaraton() {
 function armarMaraton(minutosPedidos) {
   const res = document.getElementById("maraRes");
   if (!minutosPedidos || minutosPedidos <= 0) { res.innerHTML = '<p class="meta">Escribe un número de minutos.</p>'; return; }
-  const pool = pendientesNoVistas().map(p => ({ p, m: minutos(p) })).filter(x => x.m > 0);
+  const pool = pendientesNoVistas().filter(p => !esSerie(p)).map(p => ({ p, m: minutos(p) })).filter(x => x.m > 0);
   if (!pool.length) {
-    res.innerHTML = '<p class="meta">Ninguna pendiente tiene duración escrita. Revisa la columna «duracion» de la hoja, por ejemplo «1 h 45 min».</p>';
+    res.innerHTML = '<p class="meta">Ninguna película pendiente tiene duración escrita. Revisa la columna «duracion» de la hoja, por ejemplo «1 h 45 min».</p>';
     return;
   }
   const { elegidas, total } = armarLista({ pool, minutosMax: minutosPedidos, maximo: 3, separacion: 0 });
@@ -66,8 +66,7 @@ function armarMaraton(minutosPedidos) {
     res.innerHTML = '<p class="meta">Ninguna pendiente cabe en ' + minutosPedidos + ' minutos. Prueba con más tiempo.</p>';
     return;
   }
-  const h = Math.floor(total / 60), mm = total % 60;
-  res.innerHTML = '<p class="meta">Total: ' + h + ' h ' + mm + ' min · ' + elegidas.length + ' películas</p><ol>' +
+  res.innerHTML = '<p class="meta">Total: ' + duracionTexto(total) + ' · ' + elegidas.length + (elegidas.length === 1 ? ' película' : ' películas') + '</p><ol>' +
     elegidas.map(x => '<li><b>' + esc(x.p.titulo) + '</b> · ' + x.m + ' min</li>').join("") + '</ol>';
 }
 
@@ -280,10 +279,7 @@ function detectarRachas() {
   const avisos = [];
   const vistas = Nucleo.datos.peliculas().map(p => ({ p, o: Nucleo.datos.marcas()[p.titulo] || {} }))
     .filter(x => x.o.vista && x.o.estrellas)
-    .map(x => {
-      const ultima = (x.o.historial || []).filter(h => h.a === "vista").slice(-1)[0];
-      return { p: x.p, o: x.o, f: ultima ? String(ultima.f) : "" };
-    })
+    .map(x => ({ p: x.p, o: x.o, f: fechaVistaDe(x.o) }))
     .sort((a, b) => a.f.localeCompare(b.f));
 
   const dir = {};
@@ -326,7 +322,7 @@ function abrirBuzon() {
   const vistas = Nucleo.datos.peliculas().filter(p => (Nucleo.datos.marcas()[p.titulo] || {}).vista && !(Nucleo.datos.marcas()[p.titulo] || {}).carta);
   const cartaHtml = p => {
     const c = Nucleo.datos.marcas()[p.titulo].carta;
-    return '<div class="carta-caja"><b>' + esc(p.titulo) + '</b> <span class="meta">escrita el ' + esc(c.fecha) + '</span>' +
+    return '<div class="carta-caja"><b>' + esc(p.titulo) + '</b> <span class="meta">escrita ' + esc(fechaRelativa(c.fecha) || c.fecha) + '</span>' +
       '<p>' + esc(c.texto) + '</p></div>';
   };
   const cuerpo =
@@ -409,7 +405,7 @@ function abrirModoViaje() {
     return;
   }
   const pendientes = paq.lista.filter(x => !((Nucleo.datos.marcas()[x.titulo] || {}).vista));
-  const cuerpo = '<p class="meta">Preparada el ' + esc(paq.fecha) + ' · ' + pendientes.length + ' por ver</p>' +
+  const cuerpo = '<p class="meta">Preparada ' + esc(fechaRelativa(paq.fecha) || paq.fecha) + ' · ' + pendientes.length + ' por ver</p>' +
     (pendientes.length
       ? pendientes.map(x => '<div class="viaje-fila"><div><b>' + esc(x.titulo) + '</b>' +
           '<div class="meta">' + esc([x.genero, x.duracion, x["año"]].filter(Boolean).join(" · ")) + '</div></div>' +
@@ -435,9 +431,10 @@ function alertasDeEstreno() {
   const hoy = hoyLocalISO();
   const limite = sumarDiasEt(hoy, 30);
   const fechaOk = f => /^\d{4}-\d{2}-\d{2}$/.test(String(f || ""));
+  const reciente = sumarDiasEt(hoy, -14);   // «Ya se estrenó» solo avisa de lo que salió en las últimas 2 semanas
   const todas = pendientesNoVistas().filter(p => fechaOk(p.estreno));
   return {
-    hoy: todas.filter(p => p.estreno === hoy || p.estreno < hoy).sort((a, b) => a.estreno.localeCompare(b.estreno)),
+    hoy: todas.filter(p => p.estreno >= reciente && p.estreno <= hoy).sort((a, b) => b.estreno.localeCompare(a.estreno)),
     proximas: todas.filter(p => p.estreno > hoy && p.estreno <= limite).sort((a, b) => a.estreno.localeCompare(b.estreno))
   };
 }
@@ -445,9 +442,12 @@ function alertasDeEstreno() {
 function renderAlertasEstreno() {
   const { hoy, proximas } = alertasDeEstreno();
   if (!hoy.length && !proximas.length) return "";
+  const salio = p => p.estreno === hoyLocalISO()
+    ? '<p>🎬 <b>' + esc(p.titulo) + '</b> se estrena hoy y la tienes pendiente</p>'
+    : '<p>🎬 <b>' + esc(p.titulo) + '</b> se estrenó ' + esc(fechaRelativa(p.estreno)) + ' y la tienes pendiente</p>';
   return '<div class="alertas-estreno">' +
-    hoy.map(p => '<p>🎬 Ya se estrenó y tienes pendiente: <b>' + esc(p.titulo) + '</b> (' + esc(p.estreno) + ')</p>').join("") +
-    proximas.map(p => '<p>📅 Se estrena el ' + esc(p.estreno) + ': <b>' + esc(p.titulo) + '</b></p>').join("") +
+    hoy.slice(0, 3).map(salio).join("") +
+    proximas.slice(0, 3).map(p => '<p>📅 <b>' + esc(p.titulo) + '</b> se estrena ' + esc(fechaRelativa(p.estreno)) + '</p>').join("") +
     '</div>';
 }
 

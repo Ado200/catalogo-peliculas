@@ -17,8 +17,7 @@ function abrirVentanaSimple(id, titulo, cuerpo) {
 
 /* ---------- Cápsula del año ---------- */
 function vistasDelAno(ano) {
-  return Nucleo.datos.peliculas().filter(p => ((Nucleo.datos.marcas()[p.titulo] || {}).historial || [])
-    .some(h => h.a === "vista" && String(h.f).startsWith(ano)));
+  return Nucleo.datos.peliculas().filter(p => vistaEnPeriodo(Nucleo.datos.marcas()[p.titulo], ano));
 }
 
 function abrirCapsulaAno() {
@@ -86,8 +85,7 @@ function renderRetoMes() {
   const sec = $("retoMes");
   const hoy = new Date();
   const mes = hoy.getFullYear() + "-" + String(hoy.getMonth() + 1).padStart(2, "0");
-  const vistasMes = Nucleo.datos.peliculas().filter(p => ((Nucleo.datos.marcas()[p.titulo] || {}).historial || [])
-    .some(h => h.a === "vista" && String(h.f).startsWith(mes)));
+  const vistasMes = Nucleo.datos.peliculas().filter(p => vistaEnPeriodo(Nucleo.datos.marcas()[p.titulo], mes));
   const reto = RETOS_MES[hoy.getMonth() % RETOS_MES.length];
   const hecho = Math.min(reto.cuenta(vistasMes), reto.meta);
   const listo = hecho >= reto.meta;
@@ -105,8 +103,7 @@ function abrirDiario() {
   Nucleo.datos.peliculas().forEach(p => {
     const o = Nucleo.datos.marcas()[p.titulo] || {};
     if (!o.vista) return;
-    const v = (o.historial || []).filter(h => h.a === "vista").slice(-1)[0];
-    entradas.push({ p, o, f: v ? String(v.f) : "" });
+    entradas.push({ p, o, f: fechaVistaDe(o) });
   });
   entradas.sort((a, b) => (b.f || "0").localeCompare(a.f || "0"));
   if (!entradas.length) {
@@ -117,10 +114,10 @@ function abrirDiario() {
   let html = "", mesActual = "";
   entradas.slice(0, 200).forEach(e => {
     const mes = e.f ? e.f.slice(0, 7) : "Sin fecha";
-    if (mes !== mesActual) { mesActual = mes; html += '<h4>' + esc(mes) + '</h4>'; }
+    if (mes !== mesActual) { mesActual = mes; html += '<h4>' + esc(e.f ? mesBonito(mes) : mes) + '</h4>'; }
     html += '<div class="diario-entrada"><b>' + esc(e.p.titulo) + '</b>' +
       (e.o.estrellas ? ' <span class="meta">' + e.o.estrellas + '★</span>' : '') +
-      (e.f ? ' <span class="meta">· ' + esc(e.f) + '</span>' : '') +
+      (e.f ? ' <span class="meta">· ' + esc(fechaCorta(e.f)) + '</span>' : '') +
       (e.o.nota ? '<p>' + esc(e.o.nota) + '</p>' : '') + '</div>';
   });
   abrirVentanaSimple("diarioCine", "Diario de cine", html);

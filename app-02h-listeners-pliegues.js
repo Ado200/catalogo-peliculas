@@ -78,7 +78,7 @@ function historialHtml(p) {
   const h = (Nucleo.datos.marcas()[p.titulo] || {}).historial || [];
   if (!h.length) return "";
   return '<details class="historial"><summary>Historial (' + h.length + ')</summary><ul>' +
-    h.slice().reverse().map(e => '<li>' + esc(e.f) + ' · ' + esc(e.a) + '</li>').join("") +
+    h.slice().reverse().map(e => '<li>' + esc(fechaCorta(e.f) || e.f) + ' · ' + esc(e.a) + '</li>').join("") +
     '</ul></details>';
 }
 
@@ -109,13 +109,12 @@ function inicioSemanaISO(iso) {
 
 function vistasConFecha() {
   return Nucleo.datos.peliculas().filter(p => {
-    const m = Nucleo.datos.marcas()[p.titulo] || {};
-    return m.vista && typeof m.vistaDesde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.vistaDesde);
+    return !!fechaVistaDe(Nucleo.datos.marcas()[p.titulo]);
   });
 }
 
 function rachaSemanas() {
-  const semanas = new Set(vistasConFecha().map(p => inicioSemanaISO((Nucleo.datos.marcas()[p.titulo] || {}).vistaDesde)));
+  const semanas = new Set(vistasConFecha().map(p => inicioSemanaISO(fechaVistaDe(Nucleo.datos.marcas()[p.titulo]))));
   let cursor = inicioSemanaISO(hoyLocalISO());
   if (!semanas.has(cursor)) cursor = sumarDiasISO(cursor, -7);
   let racha = 0;
@@ -129,7 +128,7 @@ function rachaSemanas() {
 function maxVistasEnUnMes() {
   const porMes = {};
   vistasConFecha().forEach(p => {
-    const k = (Nucleo.datos.marcas()[p.titulo] || {}).vistaDesde.slice(0, 7);
+    const k = fechaVistaDe(Nucleo.datos.marcas()[p.titulo]).slice(0, 7);
     porMes[k] = (porMes[k] || 0) + 1;
   });
   return Math.max(0, ...Object.values(porMes));
