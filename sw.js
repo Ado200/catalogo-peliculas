@@ -1,6 +1,6 @@
 // Versión de la caché: súbela (catalogo-v3, v4…) cuando cambies index.html, iconos o estilos.
 // Los archivos .js y .css se piden primero a la red, así que sus cambios llegan sin subir la versión.
-const VERSION = "catalogo-20261111080329";
+const VERSION = "catalogo-20261205171633";
 const SHELL = [
   "./",
   "./index.html",
