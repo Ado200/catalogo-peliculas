@@ -292,6 +292,8 @@ window.addEventListener("load", () => {
   $("vista-modo").value = modoGuardado("vista_modo", "apagada");
   $("ahorro-modo").value = modoGuardado("ahorro_modo", "auto");
   actualizarTodo();
+  // Ya con el tema puesto, vuelven las transiciones (el cambio lento de día a noche sigue igual)
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("sin-transicion")));
   actualizarAhorro();
   pedirUbicacion();
   setInterval(actualizarTodo, 60000);

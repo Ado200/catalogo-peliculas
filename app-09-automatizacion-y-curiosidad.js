@@ -49,7 +49,7 @@ function candidataSaga(hoy) {
   return {
     clave: "auto_saga_" + p.titulo, tipo: "Saga",
     titulo: "Se estrena algo de «" + p.saga + "»",
-    texto: "«" + p.titulo + "» " + (f > isoAuto(hoy) ? "llega el " + f : "se estrenó el " + f) + ". Ya empezaste esta saga."
+    texto: "«" + p.titulo + "» " + (f > isoAuto(hoy) ? "llega " : "se estrenó ") + fechaRelativa(f) + ". Ya empezaste esta saga."
   };
 }
 

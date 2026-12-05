@@ -1,0 +1,118 @@
+/* ===== Tu Hoy (app-27-tu-hoy.js): orden de Inicio, saludo, tarjeta para decidir y bandeja de avisos.
+   Todo cuelga de body.tu-hoy: si el módulo no arranca, Inicio queda como antes. ===== */
+
+/* ---------- Orden de Inicio (app-10 escribe «order» en línea; aquí manda Tu Hoy) ---------- */
+body.tu-hoy #inicioBloques > #tuHoy { order: 0 !important; }
+body.tu-hoy #inicioBloques > #saludoPersonal,
+body.tu-hoy #inicioBloques > #bienvenida { order: 1 !important; }
+body.tu-hoy #inicioBloques > #decision { order: 2 !important; }
+body.tu-hoy #inicioBloques > #bandeja { order: 3 !important; }
+body.tu-hoy #inicioBloques > #continuar { order: 4 !important; }
+body.tu-hoy #inicioBloques > #tuNoche { order: 5 !important; }
+body.tu-hoy #inicioBloques > #clima { order: 6 !important; }
+body.tu-hoy #inicioBloques > #recomendaciones { order: 7 !important; }
+body.tu-hoy #inicioBloques > #proximosInicio { order: 8 !important; }
+body.tu-hoy #inicioBloques > #tarjetaDia { order: 9 !important; }
+body.tu-hoy #inicioBloques > #duoHuella { order: 10 !important; }
+
+/* Lo que Tu Hoy reemplaza: el encabezado de app-23, «Para esta noche» y los avisos sueltos */
+body.tu-hoy #inicioBloques > #inteligente,
+body.tu-hoy #inicioBloques > #principal,
+body.tu-hoy #inicioBloques > #tarjetaAuto,
+body.tu-hoy #inicioBloques > #avisoEstancados { display: none !important; }
+/* «Continuar» solo cuando hay algo empezado */
+body.tu-hoy #continuar:has(.ia-continuar-vacio) { display: none !important; }
+
+/* ---------- Saludo y resumen de una línea ---------- */
+.tu-hoy { margin: 2px 2px 16px; }
+.th-fecha { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); }
+.th-saludo { margin: 4px 0 4px; font-size: 27px; line-height: 1.12; font-weight: 750; letter-spacing: -.022em; color: var(--texto); }
+.th-resumen { margin: 0; font-size: 15px; line-height: 1.45; color: var(--gris); }
+
+/* ---------- Tarjeta para decidir ---------- */
+.decision { margin: 0 0 18px; }
+.dc-tarjeta {
+  position: relative; isolation: isolate; overflow: hidden;
+  border-radius: 24px; padding: 18px 18px 16px; color: #fff;
+  background: linear-gradient(160deg, #2b3550, #141a2a);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .55);
+}
+.dc-fondo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: blur(26px) saturate(1.3); transform: scale(1.35); }
+.dc-tarjeta.con-fondo .dc-fondo { filter: none; transform: none; object-position: center 30%; }
+.dc-velo { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 10, 16, .35) 0%, rgba(8, 10, 16, .62) 55%, rgba(8, 10, 16, .86) 100%); }
+.dc-tarjeta.con-fondo .dc-velo { background: linear-gradient(90deg, rgba(8, 10, 16, .82) 0%, rgba(8, 10, 16, .55) 70%, rgba(8, 10, 16, .4) 100%), linear-gradient(180deg, rgba(8, 10, 16, 0) 40%, rgba(8, 10, 16, .7) 100%); }
+.dc-cuerpo { display: flex; gap: 14px; align-items: flex-end; }
+.dc-poster { flex: 0 0 84px; width: 84px; height: 126px; border-radius: 12px; object-fit: cover; box-shadow: 0 10px 24px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .1); }
+.dc-sin-poster { display: grid; place-items: center; font-size: 34px; font-weight: 800; color: rgba(255, 255, 255, .85); }
+.dc-texto { min-width: 0; padding-bottom: 2px; }
+.dc-etiqueta { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .78); overflow-wrap: anywhere; }
+.dc-titulo { margin: 0 0 4px; font-size: 23px; line-height: 1.12; font-weight: 780; letter-spacing: -.02em; color: #fff; overflow-wrap: anywhere; text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
+.dc-datos { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .88); }
+.dc-motivo { margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, .74); }
+.dc-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.dc-acciones button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  transition: transform .18s var(--ease-fluido, ease), background-color .2s ease;
+}
+.dc-acciones button > * { pointer-events: none; }
+.dc-acciones button:active { transform: scale(.96); }
+.dc-empezar { background: #fff; color: #0b0d14; flex: 1 1 auto; }
+.dc-otra { background: rgba(255, 255, 255, .16); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.dc-oraculo { background: transparent; color: #fff; padding: 0 10px !important; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .4); text-underline-offset: 4px; }
+.dc-acciones button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.dc-cambia .dc-cuerpo, .dc-cambia .dc-fondo { animation: dcCambia .38s var(--ease-fluido, ease) both; }
+@keyframes dcCambia { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.dc-tarjeta.con-fondo.dc-cambia .dc-fondo { animation-name: dcFondo; }
+@keyframes dcFondo { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dc-cambia .dc-cuerpo, .dc-cambia .dc-fondo { animation: none; } }
+@media (min-width: 700px) {
+  .dc-tarjeta { padding: 22px 24px 20px; }
+  .dc-poster { flex-basis: 104px; width: 104px; height: 156px; }
+  .dc-titulo { font-size: 28px; }
+  .dc-empezar { flex: 0 0 auto; min-width: 220px; }
+}
+@media (max-width: 360px) {
+  .dc-tarjeta { padding: 16px 14px 14px; }
+  .dc-poster { flex-basis: 72px; width: 72px; height: 108px; }
+  .dc-titulo { font-size: 21px; }
+  .dc-acciones button { padding: 0 14px; }
+}
+
+/* ---------- Bandeja de avisos ---------- */
+.bandeja {
+  margin: 0 0 22px; padding: 6px 6px 6px; border-radius: 22px;
+  background: var(--tarjeta); border: 1px solid var(--borde);
+}
+.bj-cabeza { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; }
+.bj-titulo { margin: 0; font-size: 15px; font-weight: 700; color: var(--texto); }
+.bj-cuenta { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 750; background: var(--boton-suave); color: var(--texto); }
+.bj-lista { list-style: none; margin: 0; padding: 0; }
+.bj-item { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 4px 6px 10px; border-radius: 16px; }
+.bj-item + .bj-item { border-top: 1px solid var(--borde); border-radius: 0; }
+.bj-icono { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--boton-suave); color: var(--texto); }
+.bj-item[data-tipo="plan"] .bj-icono { background: rgba(175, 82, 222, .16); color: #8e3fc0; }
+.bj-item[data-tipo="estreno"] .bj-icono { background: rgba(255, 159, 10, .18); color: #a85d00; }
+.bj-item[data-tipo="espera"] .bj-icono { background: rgba(142, 142, 147, .18); color: var(--gris); }
+.bj-texto { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 14.5px; line-height: 1.35; color: var(--texto); overflow-wrap: anywhere; }
+.bj-texto b { font-weight: 700; }
+.bj-accion, .bj-cerrar, .bj-mas { font: inherit; border: 0; cursor: pointer; }
+.bj-accion { flex: 0 0 auto; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--boton-suave); color: var(--texto); font-size: 14px; font-weight: 650; }
+.bj-accion[aria-expanded="true"] { background: var(--azul); color: #fff; }
+.bj-cerrar { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; background: transparent; color: var(--gris); font-size: 20px; line-height: 1; }
+.bj-cerrar:hover { background: var(--boton-suave); }
+.bj-mas { display: block; width: calc(100% - 8px); margin: 2px 4px 4px; min-height: 40px; border-radius: 14px; background: transparent; color: var(--azul); font-size: 14px; font-weight: 650; }
+.bj-accion:focus-visible, .bj-cerrar:focus-visible, .bj-mas:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+/* El detalle de «Decidir» (aviso original de app-03c) dentro de la bandeja */
+.bj-panel { padding: 2px 4px 6px; }
+.bj-panel .aviso-estancados { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.bj-panel .aviso-cabecera { display: none !important; }
+.bj-panel .aviso-item { border-radius: 16px; }
+
+body.oscuro .bj-item[data-tipo="plan"] .bj-icono { background: rgba(191, 90, 242, .2); color: #d9a6f7; }
+body.oscuro .bj-item[data-tipo="estreno"] .bj-icono { background: rgba(255, 159, 10, .2); color: #ffc46b; }
+
+/* Contraste alto */
+body.contraste-alto .bandeja { border-width: 2px; }
+body.contraste-alto .dc-velo { background: rgba(0, 0, 0, .82) !important; }
