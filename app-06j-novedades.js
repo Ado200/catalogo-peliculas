@@ -4,6 +4,14 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "tu-hoy-oraculo", titulo: "Tu Hoy, el Oráculo y la ficha de cine", items: [
+      "Inicio abre con «Tu Hoy»: tu resumen de la semana, una sola propuesta para hoy con su porqué y una bandeja con todos tus avisos.",
+      "El Oráculo: tres preguntas (tiempo, compañía y ánimo) y tres opciones con su porcentaje y sus razones. También hay Duelo y Torneo de 4.",
+      "Para esta noche, ¿Cómo te sientes?, Sorpréndeme, Al azar, Noche temática y Duelo ahora abren el Oráculo.",
+      "Ficha nueva: portada con los colores del póster, barra fija para marcar, dónde verla y tu historia con cada película.",
+      "Los enlaces para compartir muestran una imagen completa con el póster, los datos y la calificación.",
+      "Correcciones: fechas legibles, días guardados con tu hora local y el modo oscuro ya no tarda en aparecer."
+    ] },
     { id: "fase-5", titulo: "Ecosistema", items: [
       "Calendario: los planes se sincronizan con Google Calendar en los dos sentidos (opcional, desde Yo).",
       "Enlaces directos: ?accion=noche abre «Elegir para esta noche»; ?accion=planes abre Planes.",
