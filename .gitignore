@@ -15,3 +15,6 @@ desktop.ini
 # Variables y claves locales (nunca al repositorio)
 .env
 .env.*
+
+# Dependencias que instala el flujo de fichas públicas (sharp)
+node_modules/
