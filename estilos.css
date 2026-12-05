@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 /* Estilos de Mi catálogo de películas. Orden original preservado. */
 
 /* --- bloque 1 --- */
@@ -24,6 +23,8 @@
 body, body * { transition-property: background-color, border-color, color, fill, stroke; transition-duration: .4s; transition-timing-function: ease; }
 body .pildora, body button, body input, body select, body textarea, body a { transition-duration: .2s; }
 @media (prefers-reduced-motion: reduce) { body, body * { transition-duration: 0s !important; } }
+/* Al abrir, el tema (claro u oscuro) se aplica de golpe: sin esto el fondo tardaba 15 s en oscurecerse */
+body.sin-transicion, body.sin-transicion * { transition: none !important; }
 body { margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); transition:background 15s linear, color 15s linear; padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px)); font-size:15px; }
   header { padding:28px 20px 10px; text-align:center; }
   h1 { margin:0 0 16px; font-size:30px; font-weight:700; letter-spacing:-.5px; }
@@ -525,6 +526,10 @@ body { margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text
   #login #error { margin-top:12px; font-size:14px; }
   .login-nota { color:var(--gris); font-size:12px; line-height:1.45; margin:16px 4px 0; }
   .login-etiqueta { display:inline-block; font-size:12px; font-weight:600; color:var(--tema-texto); background:var(--tema-bg); padding:5px 12px; border-radius:999px; margin:-4px 0 14px; }
+  /* Contraste AA (4.5:1) en el inicio de sesión: azul más profundo en modo claro y más luminoso en oscuro */
+  body:not(.oscuro) #login .boton-login { background:#0062cc; box-shadow:0 6px 18px rgba(0,98,204,.28); }
+  body:not(.oscuro) .login-etiqueta, body:not(.oscuro) .login-ficha a { color:#0062cc; }
+  body.oscuro:not(.premiere) .login-etiqueta { color:#4da3ff; }
   .login-aviso { color:var(--texto); font-size:14px; line-height:1.45; margin:0 0 14px; padding:10px 12px; border-radius:var(--radio); background:var(--boton-suave); text-align:left; }
   .login-icono { animation:flotarIcono 4s ease-in-out infinite; }
   @keyframes flotarIcono { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
@@ -760,7 +765,7 @@ body[data-pestana="pendientes"] .aviso-opciones::-webkit-scrollbar-thumb { backg
 .noche-tarjeta img, .noche-tarjeta .noche-sin{width:90px !important;height:135px !important;border-radius:16px !important;box-shadow:0 8px 20px rgba(0,0,0,.18)}
 .noche-info h3{font-size:18px !important;font-weight:700;line-height:1.2;margin:0 0 6px !important}
 .noche-info p{font-size:13px !important;margin:0 0 12px !important;line-height:1.4}
-.noche-acciones{flex-wrap:nowrap !important;gap:8px !important}
+.noche-acciones{flex-wrap:wrap !important;gap:8px !important}
 .noche-acciones button{flex:0 0 auto;height:38px;padding:0 16px !important;font-size:14px !important;font-weight:600;border-radius:999px !important;white-space:nowrap;transition:transform .15s ease}
 .noche-acciones button:active{transform:scale(.96)}
 .noche-acciones button.principal{background:var(--azul) !important;color:#fff !important}
@@ -1038,7 +1043,8 @@ body[data-pestana="pendientes"] .aviso-opciones::-webkit-scrollbar-thumb { backg
 .capsula-stats b{display:block;font-size:17px}
 .capsula-stats span{font-size:12px;color:var(--gris)}
 .ventana-larga{max-height:85vh;overflow:auto;max-width:440px}
-.ventana-larga h4{margin:14px 0 6px;font-size:14px;text-transform:capitalize}
+.ventana-larga h4{margin:14px 0 6px;font-size:14px}
+.ventana-larga h4::first-letter{text-transform:uppercase}
 .ventana-larga ol{margin:0 0 0 18px;padding:0}
 .diario-entrada{padding:8px 0;border-bottom:1px solid rgba(0,0,0,.08)}
 .diario-entrada p{margin:4px 0 0;font-size:14px;color:var(--gris)}
@@ -1412,6 +1418,8 @@ body.con-reproductor #chatAbrir, body.con-reproductor #chatPanel { display:none 
   font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gris); margin:0 0 10px; }
 #estaSemana, #recomendaciones, #pregunta, #bienvenida { margin-top:28px; }
 #estaSemana, #recomendaciones { padding:0 16px; max-width:960px; margin-left:auto; margin-right:auto; }
+/* Dentro de Inicio (columna flexible) los márgenes automáticos los encogían al ancho de su contenido: 976 px en celular */
+#estaSemana, #recomendaciones { width:100%; box-sizing:border-box; min-width:0; }
 /* Vistas y Pendientes: resumen en tarjetas y títulos de bloque más limpios */
 .pest-hero { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:6px 0 18px; }
 .pest-stat { background:var(--tarjeta); border:1px solid var(--borde); border-radius:20px; padding:14px 12px; box-shadow:var(--sombra); }

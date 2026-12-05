@@ -105,12 +105,15 @@ function elegirNoche(otra) {
   const meta = document.createElement("p");
   const partes = [p["año"], p.duracion, p.director].filter(Boolean);
   const durMin = minutos(p);
-  const fmtMin = m => (Math.floor(m / 60) ? Math.floor(m / 60) + " h " : "") + (m % 60) + " min";
+  const fmtMin = m => duracionTexto(m);
   meta.textContent = partes.join(" · ");
   if (tiempo && durMin) {
     const sobra = document.createElement("span");
     sobra.className = "noche-sobra";
-    sobra.textContent = "Te sobran " + fmtMin(tiempo - durMin);
+    const episodios = Math.floor(tiempo / durMin);
+    sobra.textContent = esSerie(p)
+      ? "Serie · te da para " + episodios + (episodios === 1 ? " episodio" : " episodios")
+      : (tiempo - durMin ? "Te sobran " + fmtMin(tiempo - durMin) : "Justo a tiempo");
     meta.appendChild(document.createElement("br"));
     meta.appendChild(sobra);
   }
@@ -289,6 +292,8 @@ window.addEventListener("load", () => {
   $("vista-modo").value = modoGuardado("vista_modo", "apagada");
   $("ahorro-modo").value = modoGuardado("ahorro_modo", "auto");
   actualizarTodo();
+  // Ya con el tema puesto, vuelven las transiciones (el cambio lento de día a noche sigue igual)
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("sin-transicion")));
   actualizarAhorro();
   pedirUbicacion();
   setInterval(actualizarTodo, 60000);
@@ -586,7 +591,7 @@ window.addEventListener("load", () => {
     const s = estadoDe(p);
 
     if (b.dataset.accion === "vista") {
-      cambiarEstado(titulo, { vista: !s.vista, pendiente: false, vistaDesde: !s.vista ? new Date().toISOString().slice(0, 10) : undefined });
+      cambiarEstado(titulo, { vista: !s.vista, pendiente: false, vistaDesde: !s.vista ? hoyLocalISO() : undefined });
     } else if (b.dataset.accion === "pendiente") {
       cambiarEstado(titulo, { pendiente: !s.pendiente, vista: false });
     } else if (b.dataset.accion === "conAlguien") {
@@ -732,7 +737,7 @@ function exportarCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "mi_catalogo_" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.download = "mi_catalogo_" + hoyLocalISO() + ".csv";
   document.body.appendChild(a);
   a.click();
   a.remove();

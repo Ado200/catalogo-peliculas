@@ -34,6 +34,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 | Catálogo (títulos, sinopsis, tráilers, temas) | Hoja de Google Sheets | Cuentas con acceso a la hoja |
 | Marcas personales | `marcas.json` en el Drive del usuario | Solo el usuario que inicia sesión |
 | Copia local de marcas | `localStorage` del navegador | Solo ese navegador |
+| Preferencias de la app (tema, avisos cerrados en Inicio, última elección del Oráculo) | `localStorage` del navegador | Solo ese navegador |
 | Claves de TMDB y YouTube | Propiedades del script en Apps Script | Solo quien tenga acceso al proyecto de Apps Script |
 
 ## Secretos (nunca en el repositorio)
@@ -55,12 +56,31 @@ Página: https://ado200.github.io/catalogo-peliculas/
 4. Cambia `HOJA_ID` y `CLIENT_ID` en `index.html`.
 5. Sube `index.html`, `manifest.json` e `icon.svg` a un repositorio público y activa GitHub Pages (rama `main`, carpeta raíz).
 
+## Columnas opcionales de la hoja
+
+La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas columnas si existen. Todas son opcionales: si faltan o están vacías, se usa el respaldo de la tabla. `Código.gs` puede llenarlas desde TMDB; las dos últimas las llenas tú.
+
+| Columna | Qué guarda | Si falta |
+|---|---|---|
+| `fondo` | URL de la imagen de fondo (backdrop) de TMDB, por ejemplo `https://image.tmdb.org/t/p/original/abc.jpg`. El tamaño se ajusta solo. | El póster desenfocado |
+| `logo` | URL del logo del título (PNG con transparencia de TMDB). Solo se usa si se lee bien sobre el fondo. | El título en texto |
+| `donde_ver` | Plataformas en México, separadas por comas: `Netflix, Prime Video` | Botón «Buscar dónde verla en México» (JustWatch) |
+| `donde_ver_link` | Página de proveedores de TMDB o JustWatch. Debe empezar con `https://`. | Búsqueda en JustWatch México |
+| `calificacion_tmdb` | Calificación de TMDB de 0 a 10 (`7.8` o `7,8`) | No se muestra |
+| `clasificacion` | Clasificación por edad (`A`, `B`, `B15`, `C`). Con «En familia», el Oráculo evita `B15`, `C`, `D`, `R` y `18`. | No se muestra y no se filtra por edad |
+| `banda_sonora` | Enlace a la banda sonora (Spotify, YouTube Music…) | Búsqueda en Spotify |
+| `resena_publica` | Tu opinión, para la ficha pública | No se muestra |
+| `estrellas_publicas` | Tus estrellas para la ficha pública, de 1 a 5 | No se muestran |
+
+También se aceptan estos nombres: `backdrop` o `fondo_url`, `logo_url`, `plataformas` o `proveedores`, `tmdb_calificacion`, `voto_tmdb` o `tmdb_voto`, `certificacion`, `soundtrack`, `reseña_publica` o `mi_opinion`, y `mis_estrellas`.
+
 ## Fichas públicas (enlaces para compartir)
 
 Cada título tiene una página pública en `p/<título>.html` (por ejemplo, `p/respira.html`) y hay una vitrina con todo el catálogo en `p/`. Se ven **sin iniciar sesión** y, al pegar el enlace en WhatsApp o Telegram, muestran el póster y la sinopsis. Los botones «Compartir» y «Copiar enlace» de la app usan estas páginas.
 
-- **Qué se publica:** título, tipo, año, duración, país, género, dirección, reparto, sinopsis, póster, tráiler, ID de TMDB, fecha de estreno, saga y colores del póster. **Nunca** se copian la columna `link` (dónde ver la película) ni las marcas, notas o estrellas.
-- **Buscadores:** las fichas llevan `noindex`, así que Google no las lista. Para que sí aparezcan, cambia `INDEXAR` en `herramientas/generar-publico.mjs`.
+- **Qué se publica:** título, tipo, año, duración, país, género, dirección, reparto con fotos, sinopsis, póster, fondo, tráiler, ID de TMDB, fecha de estreno, saga, colores del póster, calificación de TMDB, clasificación y «Dónde verla» (`donde_ver`, `donde_ver_link`). Tu reseña (`resena_publica`, `estrellas_publicas`) aparece solo si la llenas en la hoja. **Nunca** se copian la columna `link` (tu enlace para ver la película) ni las marcas, notas o estrellas de tu Drive.
+- **Imagen para compartir:** cada ficha tiene una imagen de 1200×630 en `p/og/<título>.jpg`, con el fondo, el póster, el título, los datos y la calificación. Es la que muestran WhatsApp, Telegram y X al pegar el enlace. Ver «Imágenes para compartir» abajo.
+- **Buscadores:** las fichas llevan `noindex`, así que Google no las lista. Para que sí aparezcan, agrega `INDEXAR: "true"` en el `env` del paso «Generar fichas» de `.github/workflows/publico.yml`.
 - **Cómo se generan:** el flujo `.github/workflows/publico.yml` corre cada 6 horas (y con el botón «Run workflow» en la pestaña Actions). Lee la pestaña del catálogo publicada como CSV, ejecuta `herramientas/generar-publico.mjs` y sube los cambios de `p/`.
 - **Título recién agregado:** mientras no exista su ficha, `404.html` abre la app con `?id=<título>`.
 - **Nombres repetidos:** el primer título se queda con el nombre y los siguientes llevan el año (`respira-2016`). La app usa la misma regla (`slugPublico` en `app-01c-inicio-secciones.js`).
@@ -75,6 +95,44 @@ Para dejar de publicar: en Sheets, **Publicar en la web → Detener publicación
 
 Para probar en local: `node herramientas/generar-publico.mjs ruta/al/catalogo.csv`.
 
+### Imágenes para compartir
+
+- Las crea `herramientas/imagen-og.mjs` con la librería [sharp](https://sharp.pixelplumbing.com/) y la fuente Inter. El flujo las instala en cada corrida (`fonts-inter` y `sharp@0.35.6`); no hay `package.json` ni carpeta `node_modules` en el repositorio.
+- Solo se vuelven a crear las que cambian: `p/og/huellas.json` guarda una huella de los datos de cada imagen. Las de títulos borrados se eliminan.
+- Si sharp no se instala o una imagen falla, la ficha se publica igual y usa el póster como vista previa.
+- Para cambiar el diseño de todas las imágenes, edita `imagen-og.mjs` y sube `DISENO_OG` en `generar-publico.mjs`: así se vuelven a crear todas.
+- En local, instala sharp con `npm install --no-save sharp@0.35.6` antes de generar. Con `SIN_IMAGENES=1` se generan solo las páginas.
+
+## Inicio: Tu Hoy
+
+`app-27-tu-hoy.js` y `estilos-tu-hoy.css`. Inicio abre con:
+
+1. **Saludo y resumen:** la fecha, un saludo según la hora y una línea con lo de la semana (vistas, pendientes y racha). Todo se calcula en el navegador.
+2. **Tarjeta para decidir:** una sola propuesta para hoy y el porqué (cuánto dura, a qué hora termina, cuánto lleva esperando). Da prioridad a los planes con alguien para hoy, a lo que cabe antes de dormir (23:30, o 00:30 viernes y sábado) y a tus géneros con mejor promedio. Evita la segunda parte de una saga si no viste la anterior. Las series se proponen por su siguiente capítulo. «Otra» cambia la propuesta y «Ayúdame a elegir» abre el Oráculo.
+3. **Bandeja de avisos:** reúne en un solo lugar los planes con alguien, los estrenos de tus sagas, lo próximo en cine que tienes pendiente y lo que lleva más de 30 días en pendientes. Muestra tres avisos y el resto con «Ver más». Cerrar un aviso lo oculta 1 día; «Decidir», 7 días, y un estreno en cine, hasta su fecha. Se guarda en `localStorage` (`bandeja_cerrados`); los planes usan el cierre de siempre.
+
+Los bloques que Tu Hoy reemplaza («Para esta noche», el encabezado anterior y los avisos sueltos) quedan ocultos con CSS. Si el módulo no arranca, Inicio se ve como antes.
+
+## El Oráculo
+
+`app-28-oraculo.js` y `estilos-oraculo.css`. Una hoja oscura que hace tres preguntas: **cuánto tiempo tienes**, **con quién la ves** y **qué se te antoja**. Responde con tres tarjetas, cada una con su porcentaje de afinidad (50 a 99 %) y sus razones: si cabe en tu tiempo y a qué hora termina, tu promedio en ese género, cuánto lleva en pendientes, con quién la tenías planeada o en qué capítulo vas.
+
+- Cada tarjeta tiene «Empezar» (abre la ficha o la serie) y «Otra».
+- **Duelo:** dos pendientes, eliges una. **Torneo de 4:** semifinales y final. La ganadora queda marcada como elegida.
+- **Ordenar el catálogo con este ánimo:** aplica el ánimo elegido a la lista de Películas.
+- La última elección se guarda en `localStorage` (`oraculo_ultimo`).
+
+Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
+
+| Acceso | Abre |
+|---|---|
+| «Para esta noche», el botón 🍿 «Qué ver esta noche» y `?accion=noche` | El tiempo hasta dormir ya calculado; pregunta con quién |
+| «¿Cómo te sientes?» | Directo a la pregunta del ánimo |
+| «Sorpréndeme», «Sorpresa con reglas» y «Al azar» | Directo a tres propuestas al azar entre lo que más te va |
+| «Noche temática» y «Temática» | Las propuestas con el tema de hoy |
+| «Duelo» (Películas) | Un duelo entre tus dos pendientes más fuertes |
+| «Ayúdame a elegir» (Tu Hoy) | Desde la primera pregunta |
+
 ## Funciones principales de `Código.gs`
 
 - `completarTodo`: completa datos de filas nuevas desde TMDB.
@@ -82,6 +140,7 @@ Para probar en local: `node herramientas/generar-publico.mjs ruta/al/catalogo.cs
 - `comprobarLinks`: revisa que los enlaces respondan y escribe el estado en `estado_link`.
 - `completarTrailersYouTube` y `corregirTrailers`: buscan tráilers en español e inglés y validan que puedan incrustarse.
 - `doGet`: versión antigua servida por Apps Script. Ya no se usa, porque la página está en GitHub Pages.
+- Pendiente: llenar desde TMDB las columnas opcionales `fondo`, `logo`, `donde_ver`, `donde_ver_link`, `calificacion_tmdb` y `clasificacion` (ver «Columnas opcionales de la hoja»). Mientras tanto, la app usa los respaldos.
 
 ## Limitaciones conocidas
 

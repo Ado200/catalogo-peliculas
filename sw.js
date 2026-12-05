@@ -11,6 +11,9 @@ const SHELL = [
   "./apple-touch-icon.png",
   "./estilos.css",
   "./estilos-vitrina.css",
+  "./estilos-ficha.css",
+  "./estilos-tu-hoy.css",
+  "./estilos-oraculo.css",
   "./app-00-nucleo.js",
   "./app-00a-utilidades.js",
   "./app-00b-migraciones.js",
@@ -77,6 +80,9 @@ const SHELL = [
   "./app-23-inicio-inteligente.js",
   "./app-24-neon.js",
   "./app-25-estela-voz.js",
+  "./app-26-ficha-cine.js",
+  "./app-27-tu-hoy.js",
+  "./app-28-oraculo.js",
   "./app-19-pantalla-genero.js"
 ];
 
@@ -102,7 +108,7 @@ self.addEventListener("activate", e => {
 
 // Portadas y fotos de TMDB: se guardan para verse sin conexión, con un máximo de entradas
 const IMAGENES = "imagenes-v1";
-const MAX_IMAGENES = 300;
+const MAX_IMAGENES = 400;   // la ficha pide varios tamaños (srcset)
 
 async function recortarImagenes(cache) {
   const llaves = await cache.keys();

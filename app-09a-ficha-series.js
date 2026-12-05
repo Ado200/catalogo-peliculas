@@ -299,6 +299,8 @@
   setTimeout(usarCache, 6000);
     window.seriesApi = {
     lista: () => seriesCat,
+    // La ficha de una serie puede abrirse antes de la carga diferida: lee la copia guardada al momento
+    asegurar: () => { if (!seriesCat.length) usarCache(); },
     progreso: progresoSerie,
     abrir: titulo => {
       ventana.classList.add("abierto");

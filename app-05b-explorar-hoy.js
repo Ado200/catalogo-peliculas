@@ -150,8 +150,7 @@ function saludoHoy() {
 function retoActual() {
   const hoy = new Date();
   const mes = hoy.getFullYear() + "-" + String(hoy.getMonth() + 1).padStart(2, "0");
-  const vistasMes = Nucleo.datos.peliculas().filter(p => ((Nucleo.datos.marcas()[p.titulo] || {}).historial || [])
-    .some(h => h.a === "vista" && String(h.f).startsWith(mes)));
+  const vistasMes = Nucleo.datos.peliculas().filter(p => vistaEnPeriodo(Nucleo.datos.marcas()[p.titulo], mes));
   const reto = RETOS_MES[hoy.getMonth() % RETOS_MES.length];
   return { texto: reto.texto, hecho: Math.min(reto.cuenta(vistasMes), reto.meta), meta: reto.meta };
 }

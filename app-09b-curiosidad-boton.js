@@ -56,7 +56,7 @@ function hechosDePelicula(p) {
     out.push("Es parte de la saga «" + saga + "». En tu colección hay " + n + " película" + (n === 1 ? "" : "s") + " de ella.");
   }
   const pais = String(p.pais || "").trim();
-  if (pais) out.push("Se produjo en " + pais + ".");
+  if (pais) out.push(cerrarFrase("Se produjo en " + pais));
   const est = String(p.estreno || "").trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(est)) {
     const [y, m, d] = est.split("-").map(Number);
@@ -80,7 +80,7 @@ function hechosDeActores(p) {
   const info = infoActores();
   nombresReparto(p).forEach(nombre => {
     const i = info[nombre] || {};
-    if (i.lugar) out.push(nombre + " nació en " + i.lugar + ".");
+    if (i.lugar) out.push(cerrarFrase(nombre + " nació en " + i.lugar));
     else if (/^\d{4}/.test(i.nacimiento || "")) out.push(nombre + " nació en " + String(i.nacimiento).slice(0, 4) + ".");
     const bio = String(i.bio || "").split(/(?<=[.!?])\s+/)[0] || "";
     if (bio.length > 20 && bio.length < 260) out.push(nombre + ": " + bio);

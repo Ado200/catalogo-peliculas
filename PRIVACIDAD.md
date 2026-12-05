@@ -1,6 +1,6 @@
 # Aviso de privacidad
 
-**Última actualización:** 2 de noviembre de 2026
+**Última actualización:** 5 de diciembre de 2026
 
 ## Responsable
 
@@ -12,7 +12,7 @@ El catálogo de películas es un proyecto personal mantenido por **Adox**, de fo
 
 **Marcas personales.** Si marcas películas como vistas o pendientes, o les das estrellas, esas marcas se guardan en un archivo privado dentro del Google Drive de tu cuenta. Solo la aplicación puede leer ese archivo. Ni el responsable del proyecto ni otros usuarios pueden verlo.
 
-**Copia local.** Tu navegador guarda una copia de tus marcas para funcionar sin conexión. Esa copia se queda en el dispositivo que usas.
+**Copia local.** Tu navegador guarda una copia de tus marcas para funcionar sin conexión, y algunas preferencias de la app (por ejemplo, el tema, los avisos que cerraste en Inicio o tu última elección en el Oráculo). Todo eso se queda en el dispositivo que usas.
 
 **Datos del catálogo.** Títulos, sinopsis, reparto, tráilers y temas. Son datos públicos de películas y no contienen información personal.
 
@@ -28,6 +28,7 @@ El catálogo de películas es un proyecto personal mantenido por **Adox**, de fo
 - **Google** (inicio de sesión, Sheets y Drive): aplican sus propias políticas de privacidad.
 - **TMDB** (datos y pósters de películas): al cargar una imagen, tu navegador se conecta a sus servidores.
 - **YouTube** (tráilers): al reproducir un tráiler, aplican las políticas de YouTube.
+- **JustWatch** y **Spotify**: solo si abres «Dónde verla» o «Banda sonora» desde una ficha. Al salir a su página, aplican sus políticas.
 
 ## Cómo borrar tus datos
 

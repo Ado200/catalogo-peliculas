@@ -30,7 +30,7 @@ function cambiarEstado(titulo, cambios) {
   }
   if (cambios.vista === false) delete nuevo.vistaCon;
   if (cambios.pendiente === true && !previo.pendiente) {
-    nuevo.pendienteDesde = new Date().toISOString().slice(0, 10);
+    nuevo.pendienteDesde = hoyLocalISO();
   }
   if (cambios.pendiente === false || (cambios.pendiente === undefined && !nuevo.pendiente)) {
     delete nuevo.pendienteDesde;
@@ -42,7 +42,7 @@ function cambiarEstado(titulo, cambios) {
     delete nuevo.conFecha;
   }
   if (cambios.descartada === true && !previo.descartada) {
-    nuevo.descartadaDesde = new Date().toISOString().slice(0, 10);
+    nuevo.descartadaDesde = hoyLocalISO();
     delete nuevo.revisionHecha;
   }
   if (cambios.descartada === false) {
@@ -88,7 +88,7 @@ function alternarConAlguien(titulo) {
 
   const nuevo = Object.assign({}, previo, {
     conAlguien: true,
-    conAlguienDesde: new Date().toISOString().slice(0, 10)
+    conAlguienDesde: hoyLocalISO()
   });
   const q = String(quien).trim();
   if (q) nuevo.conQuien = q; else delete nuevo.conQuien;
@@ -140,7 +140,7 @@ function guardarNota(titulo, texto) {
   const nuevo = Object.assign({}, Nucleo.datos.marcas()[titulo] || {});
   if (t) {
     nuevo.nota = t;
-    nuevo.notaFecha = new Date().toISOString().slice(0, 10);
+    nuevo.notaFecha = hoyLocalISO();
   } else {
     delete nuevo.nota;
     delete nuevo.notaFecha;

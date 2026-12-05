@@ -20,7 +20,7 @@ function lineaFechaConAlguien(p) {
   if (!m.conFecha) return '<div class="meta" style="margin-top:6px">📅 Sin fecha</div>';
   const d = diasHasta(m.conFecha);
   const cuando = d === 0 ? "hoy" : d === 1 ? "mañana" : d < 0 ? "pasó hace " + (-d) + " días" : "en " + d + " días";
-  return '<div class="meta" style="margin-top:6px">📅 ' + esc(m.conFecha) + ' · ' + cuando + '</div>';
+  return '<div class="meta" style="margin-top:6px">📅 ' + esc(fechaCorta(m.conFecha) || m.conFecha) + ' · ' + cuando + '</div>';
 }
 
 // Recordatorio: planes con alguien hoy, mañana o pasado mañana. "×" lo oculta por hoy.
@@ -112,7 +112,7 @@ function controlesHtml(p) {
     : '👥 Con alguien';
   const fechaPlan = (Nucleo.datos.marcas()[p.titulo] || {}).conFecha;
   const botonFecha = s.conAlguien
-    ? '<button class="chipc' + (fechaPlan ? ' activo' : '') + '" data-accion="conFecha" data-clave="' + k + '">📅 ' + (fechaPlan ? esc(fechaPlan) : 'Fecha') + '</button>'
+    ? '<button class="chipc' + (fechaPlan ? ' activo' : '') + '" data-accion="conFecha" data-clave="' + k + '">📅 ' + (fechaPlan ? esc(fechaRelativa(fechaPlan) || fechaPlan) : 'Fecha') + '</button>'
     : '';
   return '<div class="controles">' +
     '<button class="chipc' + (s.vista ? ' activo' : '') + '" data-accion="vista" data-clave="' + k + '">' + (s.vista ? '✓ Vista' : 'Marcar vista') + '</button>' +
