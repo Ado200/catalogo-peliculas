@@ -42,6 +42,7 @@ body.oraculo-abierto { overflow: hidden; }
 .or-pasos[hidden] { display: none; }
 .or-pasos li { width: 18px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .18); transition: background .25s ease, width .25s ease; }
 .or-pasos li.hecho { background: var(--or-acento-claro); width: 26px; }
+.or-pasos li.actual { background: rgba(201, 193, 255, .5); width: 26px; }
 
 /* Cuerpo */
 .or-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 22px; }

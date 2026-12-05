@@ -265,7 +265,10 @@
 
   function pintarPaso() {
     const e = estado;
-    hoja.querySelectorAll(".or-pasos li").forEach((li, i) => li.classList.toggle("hecho", i < Math.min(e.paso, 4) - 1 || e.paso === 4));
+    hoja.querySelectorAll(".or-pasos li").forEach((li, i) => {
+      li.classList.toggle("hecho", i < Math.min(e.paso, 4) - 1 || e.paso === 4);
+      li.classList.toggle("actual", i === e.paso - 1);
+    });
     hoja.querySelector(".or-pasos").hidden = e.paso > 3;
     hoja.querySelector("[data-or=atras]").hidden = !(e.paso > 1 && e.paso <= 4 && !e.r.sorpresa && !e.r.tema) && !e.torneo && !e.duelo;
     let html = "";
