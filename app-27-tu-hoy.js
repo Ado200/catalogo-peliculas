@@ -81,7 +81,11 @@
     const html =
       '<p class="th-fecha">' + esc(fecha.charAt(0).toUpperCase() + fecha.slice(1)) + '</p>' +
       '<h2 class="th-saludo">' + esc(saludo + (n ? ", " + n : "")) + '</h2>' +
-      '<p class="th-resumen">' + partes.map(esc).join('<span aria-hidden="true"> · </span>') + '</p>';
+      '<p class="th-resumen">' + partes.map(esc).join('<span aria-hidden="true"> · </span>') + '</p>' +
+      // Acceso a tu ADN cinéfilo (app-30), cuando ya hay con qué calcularlo
+      (window.AdnCinefilo && AdnCinefilo.calcular() ? '<button type="button" class="th-adn" data-adn>' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8.5 7.5h7M8.5 16.5h7"/></svg>' +
+        'Tu ADN cinéfilo</button>' : '');
     if (secHoy.innerHTML !== html) secHoy.innerHTML = html;
   }
 
@@ -165,10 +169,17 @@
   }
 
   function mejorGusto(p, media) {
+    // Con el cerebro de gustos (app-29): afinidad con todo lo que te gusta, no solo el género
+    if (window.Cerebro && Cerebro.listo()) {
+      const a = Cerebro.afinidad(p);
+      if (!a || a.pct < 62) return null;
+      return { pct: a.pct, media: 3 + (a.pct - 50) / 25, texto: a.pct + " % para ti" + (a.razones[0] ? " · " + a.razones[0] : "") };
+    }
     let mejor = null;
     String(p.genero || "").split(",").map(g => g.trim()).forEach(g => {
       if (media[g] && (!mejor || media[g] > mejor.media)) mejor = { genero: g, media: media[g] };
     });
+    if (mejor) mejor.texto = mejor.genero + " · tu promedio " + mejor.media.toFixed(1) + " ★";
     return mejor && mejor.media >= 3.5 ? mejor : null;
   }
 
@@ -195,7 +206,7 @@
       ? "T" + x.ep.temporada + " · E" + x.ep.episodio + (x.ep.titulo ? " «" + x.ep.titulo + "»" : "")
       : (x.razon && /^Hoy con/.test(x.razon) ? "Para hoy" : new Date().getHours() >= 18 ? "Para esta noche" : "Para hoy");
     const datos = [duracionTexto(x.dur), "termina a las " + horaTexto(fin)].filter(Boolean).join(" · ");
-    const motivo = [x.razon, x.gusto ? x.gusto.genero + " · tu promedio " + x.gusto.media.toFixed(1) + " ★" : ""].filter(Boolean).join(" · ");
+    const motivo = [x.razon, x.gusto ? x.gusto.texto : ""].filter(Boolean).join(" · ");
     const limitado = typeof datosLimitados === "function" && datosLimitados();
     const fondoUrl = !limitado && (p.fondo || p.backdrop) ? imagen(p.fondo || p.backdrop, "w780") : "";
     const poster = !limitado && p.portada ? imagen(p.portada, "w185") : "";
@@ -265,6 +276,7 @@
     plan: '<path d="M7 3v3M17 3v3M4 9h16"/><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M9.5 14.5l2 2 3.5-4"/>',
     estreno: '<path d="M4 8.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2 2 0 0 0 0 4V15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2 2 0 0 0 0-4z"/><path d="M14 5.5v11" stroke-dasharray="1.5 2"/>',
     semana: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
+    critica: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
     espera: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>'
   };
   const icono = t => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[t] || ICONOS.semana) + '</svg>';
@@ -318,6 +330,14 @@
         ].filter(Boolean).join(" · ");
         out.push({ id: "espera:" + items.map(x => x.p.titulo + x.tipo).join("|"), tipo: "espera", prioridad: 20, html: texto, accion: "Decidir", decidir: true });
       }
+    }
+    // Estela crítica (app-30): lo que viste en los últimos días y aún no tiene reseña
+    if (window.EstelaCritica) {
+      EstelaCritica.pendientes().slice(0, 2).forEach(p => out.push({
+        id: "critica:" + p.titulo, tipo: "critica", prioridad: 60,
+        html: "<b>¿Qué te pareció «" + esc(p.titulo) + "»?</b> Estela te ayuda a escribir tu reseña",
+        accion: "Contar", critica: true, titulo: p.titulo
+      }));
     }
     return out.filter(a => !c[a.id]).sort((a, b) => b.prioridad - a.prioridad);
   }
@@ -377,6 +397,7 @@
         if (decidirAbierto) { const primero = panel.querySelector("button:not(#avisoCerrar)"); if (primero) primero.focus({ preventScroll: true }); }
         return;
       }
+      if (a.critica && window.EstelaCritica) { EstelaCritica.abrir(a.titulo); return; }
       const p = a.titulo && P().find(x => x.titulo === a.titulo);
       if (p) { if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false; abrirDetalle(p); }
       return;
@@ -391,7 +412,7 @@
         const auto = $("tarjetaAuto");
         if (auto) auto.style.display = "none";
       } else {
-        cerrar(a.id, a.hasta || masDias(a.decidir ? 7 : 1));
+        cerrar(a.id, a.hasta || masDias(a.decidir || a.critica ? 7 : 1));
         if (a.decidir) { decidirAbierto = false; const x = $("avisoCerrar"); if (x) x.click(); }
       }
       pintarBandeja();
