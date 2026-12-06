@@ -3,7 +3,8 @@
    manifest.json › share_target abre ./?comp_titulo=…&comp_texto=…&comp_enlace=…
    También se abre desde Más › «Agregar película o serie», donde se puede escribir o pegar un enlace (sirve en iPhone).
    Busca el título en el catálogo: si está, abre su ficha o la marca pendiente; si no está, la agrega a la hoja
-   y Código.gs completa portada y datos. Expone window.Recibir = { abrir, interpretar, coincidencias }. ===== */
+   y Código.gs completa portada y datos. Al agregar emite «catalogo:agregado» ({ titulo, tmdb, tipo }).
+   Expone window.Recibir = { abrir, interpretar, coincidencias, cerrar }. ===== */
 (function () {
   const PARAMS = ["comp_titulo", "comp_texto", "comp_enlace"];
   const URL_RE = /https?:\/\/[^\s<>"'«»]+/gi;
@@ -72,10 +73,10 @@
     d = d || {};
     const todo = [d.titulo, d.texto, d.enlace].filter(Boolean).join("\n");
     const enlaces = todo.match(URL_RE) || [];
-    let tmdb = "";
+    let tmdb = "", tipo = "";
     for (const u of enlaces) {
-      const m = /themoviedb\.org\/(?:movie|tv)\/(\d+)/i.exec(u);
-      if (m) { tmdb = m[1]; break; }
+      const m = /themoviedb\.org\/(movie|tv)\/(\d+)/i.exec(u);
+      if (m) { tmdb = m[2]; tipo = m[1].toLowerCase() === "tv" ? "Serie" : "Película"; break; }
     }
     let titulo = "", anio = "";
     for (const fuente of [d.titulo, ...String(d.texto || "").split(/\n+/)]) {
@@ -84,7 +85,7 @@
       if (r.titulo && r.titulo.length >= 2) { titulo = r.titulo; if (r.anio) anio = r.anio; break; }
     }
     if (!titulo) for (const u of enlaces) { titulo = desdeEnlace(u); if (titulo) break; }
-    return { titulo, anio, tmdb, enlace: enlaces[0] || "", original: titulo };
+    return { titulo, anio, tmdb, tipo, enlace: enlaces[0] || "", original: titulo };
   }
 
   /* =================== Buscar en el catálogo =================== */
@@ -175,7 +176,8 @@
       dato = interpretar(compartido);
       enlaceOriginal = dato.enlace;
       entrada.value = dato.titulo;
-      el.querySelector("#recibirTitulo").textContent = "Te compartieron esto";
+      // encabezado: quien abre la hoja desde dentro de la app dice de dónde viene (la ficha de un actor, app-37)
+      el.querySelector("#recibirTitulo").textContent = compartido.encabezado || "Te compartieron esto";
       el.querySelector("#recibirSub").textContent = dato.titulo ? "Lo busqué en tu catálogo. Puedes corregir el nombre si hace falta." : "No encontré un nombre en lo que llegó. Escríbelo y lo busco.";
     } else {
       dato = { titulo: "", anio: "", tmdb: "", enlace: "", original: "" };
@@ -339,16 +341,21 @@
     boton.textContent = "Agregando…";
     error.textContent = "";
     try {
-      const fila = await agregarALaHoja(titulo);
+      // Con un enlace de TMDB ya se sabe si es serie o película: Código.gs la busca donde es
+      const extra = { tipo: dato.tipo || "", "año": dato.anio || "" };
+      const fila = await agregarALaHoja(titulo, extra);
       // Aparece de inmediato en la app; la próxima lectura de la hoja trae lo que complete Código.gs
       const o = { _fila: fila || 0 };
       (typeof encabezados !== "undefined" && encabezados.length ? encabezados : ["titulo"]).forEach(n => { o[n] = ""; });
       o.titulo = titulo;
+      Object.keys(extra).forEach(n => { if (extra[n] && n in o) o[n] = extra[n]; });
       P().push(o);
+      if (typeof construirMapaTitulos === "function") construirMapaTitulos();   // su marca ya va con su clave estable
       if (pendiente && typeof cambiarEstado === "function") cambiarEstado(titulo, { pendiente: true, vista: false, descartada: false });
       if (typeof refrescarTodo === "function") refrescarTodo();
       else if (typeof pintar === "function") pintar();
       ultimoAgregado = titulo;
+      if (window.Nucleo) Nucleo.emit("catalogo:agregado", { titulo: titulo, tmdb: dato.tmdb || "", tipo: dato.tipo || "" });
       pintarResultado();
       const listo = hojaEl.querySelector(".ag-hecho .or-empezar");
       if (listo) listo.focus({ preventScroll: true });
@@ -362,13 +369,16 @@
     }
   }
 
-  // Escribe el título en una fila nueva al final de la hoja; devuelve el número de fila
-  async function agregarALaHoja(titulo) {
+  // Escribe el título (y el tipo y el año, si se saben y la hoja tiene esas columnas) en una fila nueva al
+  // final de la hoja; devuelve el número de fila
+  async function agregarALaHoja(titulo, extra) {
     if (typeof sheetsFetch !== "function") throw new Error("Sin acceso a la hoja");
     const cols = typeof encabezados !== "undefined" && encabezados.length ? encabezados : ["titulo"];
+    const valores = Object.assign({}, extra || {}, { titulo: titulo });
+    const indices = Object.keys(valores).filter(n => valores[n] && cols.indexOf(n) !== -1 && cols.indexOf(n) < 26).map(n => cols.indexOf(n));
     const i = Math.max(0, cols.indexOf("titulo"));
-    const fila = new Array(i + 1).fill("");
-    fila[i] = titulo;
+    const fila = new Array(Math.max(i, ...indices) + 1).fill("");
+    Object.keys(valores).forEach(n => { const k = n === "titulo" ? i : cols.indexOf(n); if (k !== -1 && k < 26 && valores[n]) fila[k] = valores[n]; });
     const r = await sheetsFetch("values/A:Z:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", "POST", { values: [fila] });
     const rango = r && r.updates && r.updates.updatedRange || "";
     const m = /(\d+)(?::[A-Z]+\d+)?$/.exec(rango);
@@ -414,5 +424,5 @@
   }
 
   window.Recibir = { abrir, interpretar, coincidencias, cerrar };
-  if (window.Nucleo) Nucleo.registrar("recibir", { version: "1.0", emite: [], escucha: [] });
+  if (window.Nucleo) Nucleo.registrar("recibir", { version: "1.1", emite: ["catalogo:agregado"], escucha: [] });
 })();

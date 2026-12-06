@@ -151,7 +151,8 @@
       compania = 1.25;
       razones.push({ peso: 1, texto: "La tenías planeada con " + conQuien });
     } else if (comp) {
-      const adultos = /^(b-?15|c|d|r|nc-?17|18|\+?18|16)\b/i.test(String(c.p.clasificacion || "").trim());
+      // Para adultos: B15, C y D de México; R, NC-17 y TV-MA de EE. UU. (la de las series, si México no tiene)
+      const adultos = /^(b-?15|c|d|r|nc-?17|tv-?ma|18|\+?18|16)\b/i.test(String(c.p.clasificacion || "").trim());
       if ((comp.evita && new RegExp(comp.evita, "i").test(g)) || (comp.id === "familia" && adultos)) compania = 0;
       else if (new RegExp(comp.generos, "i").test(g)) { compania = 1; razones.push({ peso: .35, texto: comp.id === "solo" ? "Para verla a tu ritmo" : "Ideal " + comp.texto.toLowerCase() }); }
       if (comp.id === "solo" && c.m.conAlguien && conQuien) { compania = .15; }

@@ -11,6 +11,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 | GitHub Pages | Aloja la app: `index.html`, `paquete.js`, `paquete.css`, `manifest.json` y `sw.js`. No hay servidor propio. |
 | Google Sheets | Base de datos del catálogo (títulos, datos, temas, tráilers). |
 | Apps Script (`Código.gs`) | Completa datos desde TMDB y YouTube. Tiene un activador que corre `completarTodo` cada 10 minutos. |
+| Apps Script (`Datos.gs`) | Llena las columnas de TMDB (fondo, logo, dónde verla, calificación, clasificación), revisa las series y guarda la filmografía de tus actores. Corre `ponerDatosAlDia` cada hora. Ver [apps-script/LEEME.md](apps-script/LEEME.md). |
 | Google Drive (`appDataFolder`) | Guarda las marcas personales de cada usuario en un archivo `marcas.json` privado de la app. |
 | Google Identity Services | Inicio de sesión con cuenta de Google. |
 
@@ -32,6 +33,8 @@ Página: https://ado200.github.io/catalogo-peliculas/
 | Dato | Dónde se guarda | Quién puede leerlo |
 |---|---|---|
 | Catálogo (títulos, sinopsis, tráilers, temas) | Hoja de Google Sheets | Cuentas con acceso a la hoja |
+| Series y capítulos con fechas de estreno | Pestañas `series` y `episodios` de la hoja | Cuentas con acceso a la hoja |
+| Filmografía de tus actores (de TMDB) | Pestaña `actores` de la hoja | Cuentas con acceso a la hoja |
 | Marcas personales | `marcas.json` en el Drive del usuario | Solo el usuario que inicia sesión |
 | Copia local de marcas | `localStorage` del navegador | Solo ese navegador |
 | Preferencias de la app (tema, avisos cerrados en Inicio, última elección del Oráculo) | `localStorage` del navegador | Solo ese navegador |
@@ -53,7 +56,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 ## Cómo desplegar
 
 1. Copia la hoja de cálculo y anota su ID.
-2. Crea un proyecto de Apps Script, pega `Código.gs`, agrega `TMDB_TOKEN` y `YOUTUBE_KEY`, y activa el activador de `completarTodo` cada 10 minutos.
+2. Crea un proyecto de Apps Script, pega `Código.gs`, agrega `TMDB_TOKEN` y `YOUTUBE_KEY`, y activa el activador de `completarTodo` cada 10 minutos. Agrega también `Datos.gs` y ejecuta `crearDisparadoresDatos` una vez (paso a paso en [apps-script/LEEME.md](apps-script/LEEME.md)).
 3. En Google Cloud, activa Google Sheets API, Google Drive API y YouTube Data API v3. Crea un ID de cliente OAuth tipo aplicación web y agrega el origen de la página en "Orígenes de JavaScript autorizados".
 4. Cambia `HOJA_ID` y `CLIENT_ID` en `index.html`.
 5. Sube el repositorio completo a uno público y activa GitHub Pages (rama `main`, carpeta raíz). El flujo «Versionar la app automáticamente» arma el paquete y pone la versión en cada cambio.
@@ -80,7 +83,7 @@ El service worker guarda la app completa: la página, el paquete y los íconos. 
 
 ## Columnas opcionales de la hoja
 
-La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas columnas si existen. Todas son opcionales: si faltan o están vacías, se usa el respaldo de la tabla. `Código.gs` puede llenarlas desde TMDB; las dos últimas las llenas tú.
+La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas columnas si existen. Todas son opcionales: si faltan o están vacías, se usa el respaldo de la tabla. `Datos.gs` crea y llena las seis primeras desde TMDB (`fondo`, `logo` y `clasificacion`, solo si están vacías); las tres últimas las llenas tú.
 
 | Columna | Qué guarda | Si falta |
 |---|---|---|
@@ -89,10 +92,12 @@ La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas column
 | `donde_ver` | Plataformas en México, separadas por comas: `Netflix, Prime Video` | Botón «Buscar dónde verla en México» (JustWatch) |
 | `donde_ver_link` | Página de proveedores de TMDB o JustWatch. Debe empezar con `https://`. | Búsqueda en JustWatch México |
 | `calificacion_tmdb` | Calificación de TMDB de 0 a 10 (`7.8` o `7,8`) | No se muestra |
-| `clasificacion` | Clasificación por edad (`A`, `B`, `B15`, `C`). Con «En familia», el Oráculo evita `B15`, `C`, `D`, `R` y `18`. | No se muestra y no se filtra por edad |
+| `clasificacion` | Clasificación por edad de México (`A`, `B`, `B15`, `C`); si México no tiene, la de EE. UU. (`R`, `TV-MA`…). Con «En familia», el Oráculo evita `B15`, `C`, `D`, `R`, `NC-17`, `TV-MA` y `18`. | No se muestra y no se filtra por edad |
 | `banda_sonora` | Enlace a la banda sonora (Spotify, YouTube Music…) | Búsqueda en Spotify |
 | `resena_publica` | Tu opinión, para la ficha pública | No se muestra |
 | `estrellas_publicas` | Tus estrellas para la ficha pública, de 1 a 5 | No se muestran |
+
+`Datos.gs` también agrega `tmdb_revision`: la fecha en que revisó cada fila. Escribe `a mano` en una fila para que no la toque nunca.
 
 También se aceptan estos nombres: `backdrop` o `fondo_url`, `logo_url`, `plataformas` o `proveedores`, `tmdb_calificacion`, `voto_tmdb` o `tmdb_voto`, `certificacion`, `soundtrack`, `reseña_publica` o `mi_opinion`, y `mis_estrellas`.
 
@@ -222,7 +227,7 @@ En Android, con la app instalada desde Chrome, el catálogo aparece en el menú 
 
 - Se abre una hoja que entiende lo que llegó: saca el título y el año del texto o del enlace (también de los enlaces de TMDB, Letterboxd y JustWatch) y quita el nombre del sitio y palabras como «Tráiler oficial».
 - Si ya está en tu catálogo, dice **«Ya la tienes»** y ofrece «Ver ficha» y «Pendiente». Si se parece a algo (otro año, una letra distinta, el título en otro idioma), pregunta **«¿Es esta?»**.
-- Si no está, **«Agregar a tu hoja»** escribe una fila nueva **solo con el título** y, si dejas la casilla, la marca como pendiente. `Código.gs` la completa en su siguiente vuelta (portada, sinopsis, tráiler).
+- Si no está, **«Agregar a tu hoja»** escribe una fila nueva **con el título** (y, si llegó un enlace de TMDB, si es película o serie y su año) y, si dejas la casilla, la marca como pendiente. `Código.gs` la completa en su siguiente vuelta (portada, sinopsis, tráiler).
 - Si todavía no entras, la pantalla de entrada dice qué te compartieron y la hoja se abre sola al entrar.
 - También se abre desde el menú: **Planear y recordar › ➕ Agregar película o serie**.
 
@@ -238,6 +243,7 @@ Ajustes › **«Avisos en el teléfono»** (`app-36-avisos-telefono.js`). La app
 | Estreno de tu catálogo | El día del estreno, si aún no la ves |
 | Pendiente que llega a cines | El día que llega (pestaña `proximos` de la hoja) |
 | Racha de trivia | El día siguiente al último que jugaste, si llevas 2 días o más |
+| Series que sigues | El día que sale un capítulo; una temporada nueva, también un día antes |
 
 Cómo funciona, sin servidor:
 
@@ -249,12 +255,28 @@ Límites: solo funciona en Chrome o Edge con la app instalada (en Android o en l
 
 Para probarlo en Chrome: DevTools › Application › Service workers › «Periodic sync» con la etiqueta `avisos-del-dia`.
 
+## Series: próximos capítulos y avisos
+
+La ventana **Series** (📺, `app-09a-ficha-series.js`) usa las pestañas `series` y `episodios` que mantiene `Datos.gs`:
+
+- Cada capítulo tiene su fecha (`estreno`, en `2026-12-15` o `15/12/2026`). Los que aún no salen se ven con su fecha («Sale el viernes», «Próximamente») y no se pueden marcar: no cuentan en tu avance ni como pendientes en Tu Hoy, el Oráculo o «Continuar».
+- **«Sigues viendo»**: arriba, las series que sigues y siguen vivas (a medias, con algo nuevo o por salir, o en emisión), con su novedad: «Llegó la temporada 3», «2 capítulos nuevos», «T3 E5 llega el viernes».
+- Sigues una serie si marcaste algún capítulo o la tienes vista. En su ficha, **«Avísame de capítulos nuevos»** lo enciende o lo apaga a mano (`avisarSerie` en tus marcas).
+- Avisos: la bandeja de Inicio muestra lo que salió en los últimos 7 días y lo que llega pronto; el teléfono avisa el día que sale (ver «Avisos en el teléfono»).
+- Al abrir la ventana, la app vuelve a leer las dos pestañas si pasaron más de 2 minutos. Con la app abierta, también cada 6 horas (no con el ahorro de datos): ahí lee `series` y solo vuelve a pedir los capítulos si algo cambió.
+
+## Actores: lo que te falta y tus favoritos
+
+- **Ficha del actor** (`app-01b-sagas-actores.js`): foto y biografía de `actores_info` (sin las marcas de notas de Wikipedia), y **«En tu catálogo»** con lo que ya tienes.
+- **«Te falta de su filmografía»** (`app-37-actores.js`): lee la pestaña `actores` una vez por sesión, al abrir el primer actor (con el ahorro de datos, solo si tocas el botón). Un título cuenta como tuyo si coincide su número de TMDB o su título (o el original) con el año ±1. **«＋ Agregar»** abre la hoja de agregar con el título y su enlace de TMDB, así la fila nueva ya lleva si es película o serie y su año; al agregarla, el botón queda «✓ Agregada».
+- **«Tus actores favoritos»**, en Películas › Actores: los 5 con mejor promedio de tus estrellas, con al menos 2 títulos calificados. Usa un promedio bayesiano: con pocas calificadas, el puntaje se acerca a tu promedio general, así nadie gana por una sola de 5★.
+
 ## Pruebas automáticas
 
 En cada PR, el flujo **«Pruebas automáticas»** (`.github/workflows/pruebas.yml`) arma el paquete y corre dos pruebas:
 
-- `node pruebas/revisar.mjs` (sin navegador, unos segundos): la sintaxis de todo el código; que existan los archivos que piden `index.html`, `sw.js` y `manifest.json`; que no se repitan los id; que el paquete tenga la misma huella en `index.html` y `sw.js`; los nombres de «compartir hacia la app»; y que el paquete incluya todos los archivos.
-- `node pruebas/humo.mjs` (Chromium, un par de minutos): sirve la app como GitHub Pages y la abre con datos de ejemplo (`pruebas/datos-demo.json`). Revisa la entrada, Inicio, el catálogo, una ficha, que el menú quepa en la pantalla, compartir hacia la app, la agenda de avisos, el service worker, la apertura sin conexión, la llegada desde un aviso y la vista de computadora, sin errores en la página.
+- `node pruebas/revisar.mjs` (sin navegador, unos segundos): la sintaxis de todo el código; que existan los archivos que piden `index.html`, `sw.js` y `manifest.json`; que no se repitan los id; que el paquete tenga la misma huella en `index.html` y `sw.js`; los nombres de «compartir hacia la app»; que el paquete incluya todos los archivos; y la prueba simulada de `Datos.gs` (`pruebas/datos-gs.mjs`).
+- `node pruebas/humo.mjs` (Chromium, un par de minutos): sirve la app como GitHub Pages y la abre con datos de ejemplo (`pruebas/datos-demo.json`). Revisa la entrada, Inicio, el catálogo, una ficha, que el menú quepa en la pantalla, compartir hacia la app, la agenda de avisos, el service worker, la apertura sin conexión, la llegada desde un aviso, las series con fechas, los actores (favoritos, lo que te falta y «＋ Agregar»), que lo que marcas al agregar un título no se pierda en la sesión siguiente y la vista de computadora, sin errores en la página.
 
 Si algo falla, el PR muestra una ✗ y deja capturas en «Artifacts». Para correrlas en tu computadora:
 
@@ -271,7 +293,15 @@ node pruebas/revisar.mjs && node pruebas/humo.mjs
 - `comprobarLinks`: revisa que los enlaces respondan y escribe el estado en `estado_link`.
 - `completarTrailersYouTube` y `corregirTrailers`: buscan tráilers en español e inglés y validan que puedan incrustarse.
 - `doGet`: versión antigua servida por Apps Script. Ya no se usa, porque la página está en GitHub Pages.
-- Pendiente: llenar desde TMDB las columnas opcionales `fondo`, `logo`, `donde_ver`, `donde_ver_link`, `calificacion_tmdb` y `clasificacion` (ver «Columnas opcionales de la hoja»). Mientras tanto, la app usa los respaldos.
+- `prepararPestanasSeries` y `cargarSeries`: crean las pestañas de series y agregan las de `SERIES_CATALOGO`. Los capítulos y lo demás de las series ya lo hace `Datos.gs`.
+
+## Funciones de `Datos.gs`
+
+- `ponerDatosAlDia`: todo en una vuelta (es la que corre cada hora). Primero la hoja principal, luego las series, las filmografías y al final los capítulos. Se detiene a los 4.5 minutos y la siguiente vuelta sigue donde se quedó.
+- `completarDatosTmdb`, `revisarSeries` y `completarFilmografias`: cada parte por separado.
+- `crearDisparadoresDatos` y `quitarDisparadoresDatos`: encienden o apagan la vuelta de cada hora.
+- `probarDatos`: revisa la llave y muestra lo que escribiría, sin escribir nada.
+- Se prueba sin Google con `node pruebas/datos-gs.mjs` (simula la hoja, TMDB y Apps Script, junto con `Código.gs`).
 
 ## Limitaciones conocidas
 
@@ -280,6 +310,8 @@ node pruebas/revisar.mjs && node pruebas/humo.mjs
 - Las cuotas de la API de YouTube y de Apps Script pueden agotarse con uso intensivo.
 - Los avisos en el teléfono dependen del navegador (Chrome o Edge con la app instalada) y no llegan a una hora exacta. En iPhone hace falta un servidor de avisos.
 - Compartir hacia la app solo funciona en Android; iPhone no lo permite a las apps web.
+- Las series se revisan una vez al día: un capítulo que TMDB agrega hoy aparece en la app a más tardar mañana.
+- «Te falta de su filmografía» muestra los 15 títulos más conocidos de cada actor según TMDB, para los primeros 300 actores de tu catálogo.
 
 ## Aviso de privacidad
 

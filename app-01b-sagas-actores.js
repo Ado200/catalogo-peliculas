@@ -153,14 +153,25 @@ function inicialesDe(nombre) {
   return nombre.split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
 }
 
+// Las biografías vienen de TMDB (a menudo de Wikipedia) y se guardan cortadas a 1200 letras: sin marcas de
+// notas («1996)3​,») y, si quedaron a media frase, hasta la última frase completa
+function limpiarBio(texto) {
+  let s = String(texto || "").replace(/(\D)\d{1,2}\u200b/g, "$1").replace(/\u200b/g, "").replace(/\[\d+\]/g, "").trim();
+  if (s.length >= 1150 && !/[.!?…»")\]]$/.test(s)) {
+    const fin = Math.max(s.lastIndexOf(". "), s.lastIndexOf(".\n"), s.lastIndexOf("? "), s.lastIndexOf("! "));
+    s = fin > s.length * 0.6 ? s.slice(0, fin + 1) : s.replace(/\s+\S*$/, "") + "…";
+  }
+  return s;
+}
+
 function bioHtml(info) {
-  const es = info.bio || "";
-  const en = info.bio_original || "";
+  const es = limpiarBio(info.bio);
+  const en = limpiarBio(info.bio_original);
   if (!es && !en) return '<p class="meta">Todavía no tenemos la biografía de esta persona.</p>';
   const texto = es || en;
   const aviso = (!info.bio && en) ? ' <span class="meta">(traducción automática)</span>' : '';
   return '<p class="actor-bio" id="actorBio" data-es="' + esc(es || en) + '" data-en="' + esc(en) + '" data-vista="es">' +
-    esc(texto.slice(0, 280)) + (texto.length > 280 ? '…' : '') + aviso + '</p>' +
+    esc(texto.length > 280 ? texto.slice(0, 280).replace(/\s+\S*$/, "") + "…" : texto) + aviso + '</p>' +
     (texto.length > 280 ? '<button type="button" class="pildora" id="actorBioMas">Leer más</button> ' : '') +
     (en && es ? '<button type="button" class="pildora" id="actorBioIdioma">🌐 Ver original en inglés</button>' : '');
 }
@@ -179,7 +190,9 @@ function renderActores() {
   const lista = actoresAgrupados();
   if (!lista.length) { sec.style.display = "none"; return; }
   const info = infoActores();
-  sec.innerHTML = '<div class="actividad-card"><h3>Actores</h3><div class="actores-grid">' +
+  sec.innerHTML = '<div class="actividad-card"><h3>Actores</h3>' +
+    (window.ActoresTmdb ? ActoresTmdb.favoritosHtml(info) : '') +   // Fase 4 (app-37): tus favoritos por estrellas
+    '<div class="actores-grid">' +
     lista.map(([n, films]) => {
       const foto = fotoDeActor(n, info[n]);
       return '<button class="actor-card" data-actor="' + esc(n) + '">' +
@@ -216,7 +229,7 @@ function abrirActor(nombre) {
       '<div class="stat"><b>' + pendientes + '</b><span>pendientes</span></div>' +
       '<div class="stat"><b>' + promedio + '</b><span>promedio ★</span></div>' +
     '</div>' +
-    '<h4 class="actor-films-titulo">Películas en tu catálogo</h4>' +
+    '<h4 class="actor-films-titulo">En tu catálogo</h4>' +
     '<div class="actor-films">' + films.map(p => {
       const s2 = estadoDe(p);
       const estado = (Nucleo.datos.marcas()[p.titulo] || {}).descartada ? "descartada" : s2.vista ? "vista" : s2.pendiente ? "pendiente" : "sin ver";
@@ -226,7 +239,9 @@ function abrirActor(nombre) {
       return '<button type="button" class="actor-film" data-actor-titulo="' + esc(p.titulo) + '">' + portada +
         '<b>' + esc(p.titulo) + '</b><span class="meta">' + esc(p["año"] || "") + ' · ' + estado +
         (s2.estrellas ? ' · ' + s2.estrellas + '★' : '') + '</span></button>';
-    }).join("") + '</div>';
+    }).join("") + '</div>' +
+    '<div id="actorFilmografia" class="af-zona"></div>';   // Fase 4 (app-37): lo que te falta de su filmografía
+  if (window.ActoresTmdb) ActoresTmdb.pintar(nombre, info);
   $("actorBody").onclick = e => {
     const bioEl = $("actorBio");
     if (!bioEl) return;

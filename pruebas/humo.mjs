@@ -214,7 +214,61 @@ try {
     await ctx.close();
   }
 
-  // ===== 5. Computadora =====
+  // ===== 5. Actores (Fase 4): tus favoritos, lo que te falta y «＋ Agregar»; marcas de lo recién agregado =====
+  {
+    const { ctx, pagina, errores } = await abrir({ oscuro: false });
+    // La pestaña «actores» que llena Datos.gs: Dune y Dune: Parte dos ya están en el catálogo de ejemplo
+    const filmografia = [
+      { i: 438631, m: "p", t: "Dune", a: 2021, o: "Dune" }, { i: 693134, m: "p", t: "Dune: Parte dos", a: 2024, o: "Dune: Part Two" },
+      { i: 787699, m: "p", t: "Wonka", a: 2023, o: "Wonka" }, { i: 331482, m: "p", t: "Mujercitas", a: 2019, o: "Little Women" },
+      { i: 125935, m: "s", t: "Homeland", a: 2011, o: "Homeland" }];
+    let lecturas = 0;
+    await ctx.route(/sheets\.googleapis\.com\/.*\/values\/actores/, r => { lecturas++; r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" },
+      body: JSON.stringify({ values: [["tmdb_persona", "nombre", "conteo", "filmografia", "actualizado"], ["1190668", "Timothée Chalamet", "2", JSON.stringify(filmografia), "2026-12-01"]] }) }); });
+    await entrar(pagina);
+    await pagina.evaluate(() => { accessToken = "prueba"; cambiarEstado("Dune: Parte dos", { vista: true, pendiente: false, estrellas: 5 }); });
+    await pagina.waitForTimeout(900);   // con sesión, la app arma las claves estables de las marcas
+    const fav = await pagina.evaluate(() => ActoresTmdb.favoritos(5).map(a => a.nombre + ":" + a.n));
+    await ok(fav.includes("Timothée Chalamet:2") && fav.includes("Zendaya:2") && fav.length === 2, "Actores: «Tus actores favoritos» solo con 2 o más calificadas (" + fav.join(", ") + ")", pagina);
+    await pagina.evaluate(() => { cambiarPestana("catalogo"); elegirZona("actores"); });
+    await pagina.waitForTimeout(400);
+    await ok(await pagina.evaluate(() => document.querySelectorAll("#actores .af-fav").length === 2 && !document.getElementById("actores").classList.contains("plegado")),
+      "Actores: el ranking se ve en Películas › Actores", pagina);
+    await pagina.evaluate(() => abrirActor("Timothée Chalamet"));
+    await pagina.waitForTimeout(700);
+    const zona = await pagina.evaluate(() => { const z = document.getElementById("actorFilmografia"); z.__prueba = 1; return z.innerText.replace(/\s+/g, " "); });
+    await ok(/De sus 5 títulos más conocidos, tienes 2\./.test(zona) && (await pagina.evaluate(() => document.querySelectorAll("#actorFilmografia .af-item").length)) === 3,
+      "Actores: «Te falta de su filmografía» con lo que no tienes", pagina);
+    await pagina.evaluate(() => document.querySelector('[data-af-agregar="p:787699"]').click());
+    await pagina.waitForTimeout(500);
+    const hoja = await pagina.evaluate(() => { const h = document.getElementById("recibirHoja"); return h && !h.hidden && h.querySelector("#recibirTitulo").textContent + "|" + h.querySelector("#recibirEntrada").value; });
+    await ok(hoja === "De la filmografía de Timothée Chalamet|Wonka", "Actores: «＋ Agregar» abre la hoja con el título (" + hoja + ")", pagina);
+    await ok(await pagina.evaluate(() => document.getElementById("actorFilmografia").__prueba === 1) && lecturas === 1, "Actores: la ficha no se vuelve a dibujar y la pestaña se lee una vez", pagina);
+    await pagina.evaluate(() => Recibir.cerrar());
+
+    // Una marca puesta a un título recién agregado sigue ahí en la sesión siguiente, ya con su tmdb_id
+    const m = await pagina.evaluate(() => {
+      const nueva = t => { const o = {}; encabezados.forEach(n => { o[n] = ""; }); o.titulo = t; Nucleo.datos.peliculas().push(o); return o; };
+      const a = nueva("Nueva A");
+      cambiarEstado("Nueva A", { pendiente: true });       // antes de armar sus claves: queda guardada con el título
+      const b = nueva("Nueva B");
+      construirMapaTitulos();                                // como hace app-35 al agregar: queda «slug:nueva-b»
+      cambiarEstado("Nueva B", { pendiente: true });
+      const guardado = JSON.parse(JSON.stringify(Nucleo.datos.marcas()));
+      a.tmdb_id = "9001"; b.tmdb_id = "9002";                // Código.gs ya los encontró
+      mapaTitulos = {}; mapaSlugs = {};
+      marcas = envolverMarcas(guardado);                     // la sesión siguiente arranca con la copia guardada
+      construirMapaTitulos();
+      const copia = JSON.parse(JSON.stringify(Nucleo.datos.marcas()));
+      return { a: !!estadoDe(a).pendiente, b: !!estadoDe(b).pendiente, copia: !!(copia["tmdb:9001"] || {}).pendiente && !!(copia["tmdb:9002"] || {}).pendiente,
+        estrellas: estadoDe(Nucleo.datos.peliculas().find(p => p.titulo === "Roma")).estrellas };
+    });
+    await ok(m.a && m.b && m.copia && m.estrellas === 5, "Marcas: lo recién agregado sigue pendiente en la sesión siguiente " + JSON.stringify(m), pagina);
+    await ok(!errores.length, "Sin errores en Actores" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
+  // ===== 6. Computadora =====
   {
     const { ctx, pagina, errores } = await abrir({ ancho: 1366, alto: 900 });
     await entrar(pagina);

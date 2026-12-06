@@ -223,19 +223,36 @@ function idDe(p) {
 function claveDe(p) { return idDe(p); }
 
 let mapaTitulos = {};   // título -> clave estable (se llena al cargar la hoja)
+let mapaSlugs = {};     // «slug:…» que ya no es la clave de nadie -> la clave de hoy de ese título
 const tieneProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const CRUDAS = Symbol("marcas sin traducir");   // marcas[CRUDAS]: las marcas tal como se guardan
 
 function construirMapaTitulos() {
   mapaTitulos = {};
-  Nucleo.datos.peliculas().forEach(p => { if (!tieneProp(mapaTitulos, p.titulo)) mapaTitulos[p.titulo] = claveDe(p); });
+  mapaSlugs = {};
+  const pelis = Nucleo.datos.peliculas();
+  const vivas = new Set(pelis.map(claveDe));
+  pelis.forEach(p => {
+    const clave = claveDe(p);
+    if (!tieneProp(mapaTitulos, p.titulo)) mapaTitulos[p.titulo] = clave;
+    // Un título que se marcó antes de tener tmdb_id quedó como «slug:…»; cuando Código.gs se lo pone, su
+    // marca lo sigue
+    const s = "slug:" + slugDe(p);
+    if (!vivas.has(s) && !tieneProp(mapaSlugs, s)) mapaSlugs[s] = clave;
+  });
+  // Las marcas guardadas con el título (de uno agregado en esa sesión, antes de tener clave) o con un «slug:»
+  // viejo pasan a su clave de hoy. Antes de la versión 2 lo hace migrarClaves, con su respaldo.
+  if (Nucleo.datos.marcas().__version === 2) marcas = envolverMarcas(Nucleo.datos.marcas());
 }
 
-// Pasa las claves de título a su clave estable; si dos registros chocan, combina sus campos (gana el más reciente)
+// Pasa las claves de título a su clave estable; si dos registros chocan, combina sus campos (gana el más reciente).
+// Lee las marcas sin traducir: a través de marcas[título] una marca guardada con el título no se vería.
 function normalizarClaves(obj) {
+  const src = (obj && obj[CRUDAS]) || obj || {};
   const out = {};
-  Object.keys(obj || {}).forEach(k => {
-    const destino = (!k.startsWith("__") && tieneProp(mapaTitulos, k)) ? mapaTitulos[k] : k;
-    const v = obj[k];
+  Object.keys(src).forEach(k => {
+    const destino = k.startsWith("__") ? k : tieneProp(mapaTitulos, k) ? mapaTitulos[k] : tieneProp(mapaSlugs, k) ? mapaSlugs[k] : k;
+    const v = src[k];
     if (tieneProp(out, destino) && out[destino] && v) {
       const a = out[destino];
       out[destino] = (a.mod || 0) > (v.mod || 0) ? Object.assign({}, v, a) : Object.assign({}, a, v);
@@ -249,12 +266,17 @@ function normalizarClaves(obj) {
 // Envuelve las marcas: el resto de la página puede seguir usando marcas[título]; por dentro se guarda por id
 function envolverMarcas(obj) {
   const base = normalizarClaves(obj);
-  const traducir = k => (typeof k === "string" && !k.startsWith("__") && tieneProp(mapaTitulos, k)) ? mapaTitulos[k] : k;
+  // marcas[título] usa su clave estable; si esa marca aún está guardada con el título, usa esa
+  const traducir = (t, k) => {
+    if (typeof k !== "string" || k.startsWith("__") || !tieneProp(mapaTitulos, k)) return k;
+    const id = mapaTitulos[k];
+    return !tieneProp(t, id) && tieneProp(t, k) ? k : id;
+  };
   return new Proxy(base, {
-    get: (t, k) => t[traducir(k)],
-    set: (t, k, v) => { t[traducir(k)] = v; return true; },
-    deleteProperty: (t, k) => { delete t[traducir(k)]; return true; },
-    has: (t, k) => traducir(k) in t
+    get: (t, k) => k === CRUDAS ? t : t[traducir(t, k)],
+    set: (t, k, v) => { t[traducir(t, k)] = v; return true; },
+    deleteProperty: (t, k) => { delete t[traducir(t, k)]; return true; },
+    has: (t, k) => traducir(t, k) in t
   });
 }
 
