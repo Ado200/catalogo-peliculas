@@ -1339,5 +1339,7 @@
   })();
 
   window.FichaCine = { abrir, cerrar, quitar, abrirPasaporte, navegar };
+  // Fase 6: las imágenes para compartir de «Tu año en cine» (app-33) usan las mismas herramientas
+  window.Lienzo = { imagenCors, caminoRedondo, partirTexto, compartir: compartirLienzo, tmdbTam, esTmdb, hash, FUENTE };
   if (window.Nucleo) Nucleo.registrar("ficha-cine", { version: "1.0", emite: [], escucha: ["tema:cambiado"] });
 })();

@@ -164,6 +164,36 @@ Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
 - Contenido ancho, Inicio en dos columnas (la propuesta del día junto a los avisos) y 6 pósters por fila en una pantalla de 1440 px (8 con el botón de columnas).
 - La ficha se abre como panel a la derecha, sin tapar todo el catálogo.
 
+## Tu memoria de cine: tu año, tu diario y juegos
+
+En Inicio, la sección **«Tu memoria de cine»** reúne todo en mosaicos: Tu año en cine, Diario, Pasaporte, ADN cinéfilo, Logros, Retos del mes, Trivia del día y Seis grados.
+
+**Tu año en cine** (`app-33-memoria.js`, `estilos-memoria.css`): historias a pantalla completa, como las de las redes sociales.
+
+- Diez historias: portada con tus pósters, tus números (títulos, horas, películas y series), tus meses, tu primera y tu última del año, tu dirección favorita, la que más te movió, con quién viste más, tu cine del mundo, tu personalidad de cine y el cierre.
+- Cada historia toma los colores de su póster. Avanzan solas; se pausan al mantener el dedo, con la barra espaciadora o si cambias de pestaña. Con teclado: flechas para moverte y Esc para cerrar.
+- «Compartir» crea una imagen de 1080 × 1920 con tu año.
+- Del 1 de diciembre al 15 de enero, la bandeja de avisos dice que tu año está listo (con al menos 3 títulos vistos en el año). En enero muestra el año anterior.
+- También se abre desde la tarjeta «Tu huella» y desde Herramientas.
+
+**Diario visual:** un calendario por mes con el póster de lo que viste cada día (con «+N» si viste más de uno). Al tocar un día ves sus títulos; abajo, «Tu año en colores» (un punto por día, del color del póster) y la lista del mes con tus notas.
+
+**Logros** (`app-34-juegos.js`): 20 medallas de bronce, plata y oro (títulos vistos, semanas seguidas, países, clásicos, notas, calificaciones, compañía, la trivia, Seis grados y los retos). Las que te faltan muestran tu avance. Una vez ganada, la medalla se queda aunque después cambies tus marcas. La primera vez se guardan sin avisar las que ya tenías; después, cada medalla nueva avisa al momento.
+
+**Retos del mes:** tres retos hechos con tus datos, que cambian cada mes:
+
+- Siempre uno de cantidad: tu promedio de los últimos 6 meses, más uno (entre 2 y 8).
+- Dos más, elegidos de: el rasgo de tu ADN que menos ves, un país que todavía no visitas, la pendiente que más tiempo lleva esperando (30 días o más), otra de la dirección que mejor calificas o un clásico de antes de 1980.
+- Cada uno propone un título de tu catálogo que ya se estrenó y aún no ves. Sustituyen al «Reto del mes» fijo en Estadísticas › Año y reto.
+
+**Trivia del día:** una pregunta sobre tu propio catálogo (quién la dirigió, en qué año se estrenó, quién actúa, de qué país es, cuál se estrenó primero o cuánto dura), con preferencia por lo que ya viste. Es la misma pregunta todo el día. La racha cuenta los días seguidos que juegas, aciertes o no. Mientras no la juegues, aparece en la bandeja de avisos.
+
+**Seis grados:** eliges dos títulos de tu catálogo y muestra el camino más corto entre ellos a través de la dirección y los primeros 10 nombres del reparto («Damien Chazelle dirigió las dos»). «Sorpréndeme» elige dos títulos lejanos (de 2 a 4 pasos, cuando los hay).
+
+Logros, retos y trivia se apagan con el interruptor **«Juegos»** de Ajustes (`juego_on`); Tu año en cine y el diario, con **«Herramientas»**.
+
+Datos que se guardan en el navegador: `memoria_colores` (colores de los pósters), `memoria_ano_visto`, `logros_fechas` y `logros_inicial`, `retos_mes` y `retos_completos`, `trivia_estado` y `grados_conexiones`. No se suben a ningún lado.
+
 ## Funciones principales de `Código.gs`
 
 - `completarTodo`: completa datos de filas nuevas desde TMDB.

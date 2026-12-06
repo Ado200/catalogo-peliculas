@@ -21,6 +21,7 @@ function vistasDelAno(ano) {
 }
 
 function abrirCapsulaAno() {
+  if (window.Memoria && Memoria.abrirAno) { Memoria.abrirAno(); return; }   // Fase 6: «Tu año en cine» (app-33)
   const ano = String(new Date().getFullYear());
   const vistas = vistasDelAno(ano);
   if (!vistas.length) {
@@ -99,6 +100,7 @@ function renderRetoMes() {
 
 /* ---------- Diario de cine ---------- */
 function abrirDiario() {
+  if (window.Memoria && Memoria.abrirDiario) { Memoria.abrirDiario(); return; }   // Fase 6: diario visual (app-33)
   const entradas = [];
   Nucleo.datos.peliculas().forEach(p => {
     const o = Nucleo.datos.marcas()[p.titulo] || {};

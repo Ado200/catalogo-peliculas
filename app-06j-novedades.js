@@ -4,6 +4,15 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "fase-6-memoria", titulo: "Tu año en cine, tu diario visual y juegos con tu catálogo", items: [
+      "Tu año en cine: tus historias del año (tus números, tu mes, la que más te movió y tu personalidad de cine) y una imagen para compartir. En diciembre te avisa cuando está lista.",
+      "Diario visual: un calendario con los pósters de lo que viste, tu año en colores y tus notas.",
+      "Logros: 20 medallas de bronce, plata y oro, con lo que te falta para cada una.",
+      "Retos hechos para ti: cada mes, tres retos que salen de lo que ves (y de lo que no).",
+      "Trivia del día sobre tu propio catálogo, con racha de días seguidos.",
+      "Seis grados: cómo se conectan dos títulos a través de su reparto y su dirección.",
+      "Todo está en Inicio, en «Tu memoria de cine». Logros, retos y trivia se apagan con «Juegos» en Ajustes."
+    ] },
     { id: "fase-2-cine", titulo: "Modo Función, tema de la película y la app en computadora", items: [
       "Modo Función: al tocar «Empezar», la pantalla se oscurece con la luz del póster y te dice a qué hora termina.",
       "Inicio muestra la función en curso. Al terminar, te pregunta si la terminaste y Estela te pregunta qué te pareció.",
