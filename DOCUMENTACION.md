@@ -85,7 +85,7 @@ El service worker guarda la app completa: la página, el paquete y los íconos. 
 
 ## Columnas opcionales de la hoja
 
-La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas columnas si existen. Todas son opcionales: si faltan o están vacías, se usa el respaldo de la tabla. `Datos.gs` crea y llena las siete primeras desde TMDB (`fondo`, `logo` y `clasificacion`, solo si están vacías); las tres últimas las llenas tú.
+La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas columnas si existen. Todas son opcionales: si faltan o están vacías, se usa el respaldo de la tabla. `Datos.gs` crea y llena las siete primeras desde TMDB (`fondo`, `logo`, `clasificacion` y `etiquetas`, solo si están vacías); las tres últimas las llenas tú.
 
 | Columna | Qué guarda | Si falta |
 |---|---|---|
