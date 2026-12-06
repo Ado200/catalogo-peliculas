@@ -4,6 +4,11 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "sala-ajustar-pantalla", titulo: "En la sala, solo la película", items: [
+      "«Ajustar pantalla» en la sala: mueve los bordes del recuadro hasta que solo quede el reproductor, y la barra de arriba y el menú del sitio dejan de verse.",
+      "Lo haces una vez: la app lo recuerda para ese sitio (uno para el celular y otro para la computadora) y lo aplica sola cada vez que das «Ver película».",
+      "En el celular, la pantalla toma la forma del video, sin franjas negras."
+    ] },
     { id: "oraculo-juegos-mapa", titulo: "Torneo de 8, maratón de verdad y tu mapa del mundo", items: [
       "Tu Hoy cambia con la hora: de día te ayuda a planear la noche (apártala y agrégala a tu calendario), de noche te da tu función y a la mañana siguiente te pregunta qué te pareció, con estrellas.",
       "Estela resume tu día en una frase: el clima, tus planes con alguien, el estreno de tu saga o cómo va tu maratón.",

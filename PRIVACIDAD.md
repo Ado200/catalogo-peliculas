@@ -12,7 +12,7 @@ El catálogo de películas es un proyecto personal mantenido por **Adox**, de fo
 
 **Marcas personales.** Si marcas películas como vistas o pendientes, o les das estrellas, esas marcas se guardan en un archivo privado dentro del Google Drive de tu cuenta. Solo la aplicación puede leer ese archivo. Ni el responsable del proyecto ni otros usuarios pueden verlo.
 
-**Copia local.** Tu navegador guarda una copia de tus marcas para funcionar sin conexión, y algunas preferencias de la app (por ejemplo, el tema, los avisos que cerraste en Inicio, tu última elección en el Oráculo, lo que apartaste para esta noche, la función o el maratón que tienes en curso, tu récord al clasificar, tus logros, tus retos del mes o tu racha de la trivia). Todo eso se queda en el dispositivo que usas.
+**Copia local.** Tu navegador guarda una copia de tus marcas para funcionar sin conexión, y algunas preferencias de la app (por ejemplo, el tema, los avisos que cerraste en Inicio, tu última elección en el Oráculo, lo que apartaste para esta noche, la función o el maratón que tienes en curso, cómo ajustaste la pantalla de la sala para cada sitio, tu récord al clasificar, tus logros, tus retos del mes o tu racha de la trivia). Todo eso se queda en el dispositivo que usas.
 
 **Avisos en el teléfono (opcional).** Si enciendes «Avisos en el teléfono», el navegador te pide permiso para mostrar notificaciones. La app guarda en tu teléfono una agenda con los títulos de tus planes, tus estrenos y tu racha de trivia de los próximos días, y es el propio teléfono el que muestra los avisos. Esa agenda no sale de tu dispositivo y se borra al apagar el interruptor. El permiso se puede quitar cuando quieras en los ajustes del navegador.
 

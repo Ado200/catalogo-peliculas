@@ -204,7 +204,13 @@ Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
 
 **Modo Función: la sala** (`app-31-funcion.js`, `estilos-funcion.css`). Ver una película es un solo botón, **«Ver película»**, con el mismo nombre en la ficha («Ver serie» en las series), en Tu Hoy y en el Oráculo; también puedes pedírselo a Estela («ponla»). En Tu Hoy y el Oráculo dice «Seguir» en una serie que vas viendo y «Empezar» si el título no tiene enlace (`ModoFuncion.etiqueta`). Abre una pantalla oscura con la luz del póster y la película puesta ahí mismo, con tu enlace de la columna `link`. Debajo: «Función de las 9:40 p. m. · termina a las 11:47 p. m.», el avance, «Terminé» y «Cancelar función».
 
-- Arriba, **pantalla completa**. Debajo de la película, **«Recortar orilla»** (esconde el menú lateral de la página, en tres pasos) y **«Abrir aparte»**, por si esa página no deja verla dentro de la app.
+- Arriba, **pantalla completa**. Debajo de la película, **«Ajustar pantalla»** y **«Abrir aparte»**, por si esa página no deja verla dentro de la app.
+- **«Ajustar pantalla»:** muchas páginas ponen el reproductor entre su barra de arriba y su menú del costado. Se ve la página completa con un recuadro encima. Arrastras sus bordes (o los mueves con las flechas; Mayús da pasos largos) hasta que solo quede el reproductor, y tocas «Listo» o Enter. «Ver todo» lo devuelve a la página completa y Esc cancela.
+  - La app lo recuerda **por sitio y por tipo de aparato** (celular o computadora): la próxima película de ese sitio entra ya ajustada.
+  - Se guarda en el navegador (`sala_marcos`) y viaja con tus marcas a tus otros aparatos (`__salaMarcos`).
+  - Funciona así: la página se dibuja siempre del mismo tamaño y se escala para que el reproductor quepa sin deformarse; lo de fuera queda oculto (`clip-path`).
+  - En el celular, la pantalla toma la forma del video, sin franjas negras.
+  - **Play automático:** la app no puede apretar el play de una página de otro sitio, porque el navegador no lo permite. Solo los enlaces de YouTube empiezan solos.
 - Con el celular de lado, la película ocupa toda la pantalla.
 - **«×» o Esc** vuelven a la app y la película sigue: la sala se vuelve una barra abajo («En función», el título y la hora de término). Al tocarla regresas a la sala sin que la película empiece de nuevo. Su «×» quita la película, y la función sigue en Inicio.
 - Sin enlace en la hoja, la sala muestra el póster y un solo botón: «Dónde verla» (la página de TMDB con sus plataformas o la búsqueda en JustWatch). En la ficha, esos títulos muestran «Ver tráiler» o «Dónde verla».
