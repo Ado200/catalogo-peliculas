@@ -406,17 +406,11 @@
       nota.textContent = nombre ? "Te compartieron «" + nombre + "». Entra y la busco en tu catálogo." : "Te compartieron algo. Entra y lo busco en tu catálogo.";
       boton.insertAdjacentElement("beforebegin", nota);
     }
-    let intentos = 0;
-    const esperar = () => {
-      if (document.body.classList.contains("con-sesion") && P().length) {
-        const nota = document.querySelector(".login-compartido");
-        if (nota) nota.remove();
-        abrir(compartido);
-        return;
-      }
-      if (++intentos < 1800) setTimeout(esperar, 500);       // espera hasta 15 minutos a que entres
-    };
-    setTimeout(esperar, 600);
+    cuandoHayCatalogo(() => {                              // espera hasta 15 minutos a que entres
+      const nota = document.querySelector(".login-compartido");
+      if (nota) nota.remove();
+      abrir(compartido);
+    });
   }
 
   window.Recibir = { abrir, interpretar, coincidencias, cerrar };

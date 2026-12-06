@@ -46,3 +46,8 @@
 body:not(.oscuro) .login-compartido { color: #0050a8; }
 
 body.contraste-alto .ag-fila input, body.contraste-alto .ag-nuevo { border-color: rgba(255, 255, 255, .7); }
+
+/* ===== Fase 7 · Avisos en el teléfono (app-36) ===== */
+/* Nota bajo el interruptor: alineada con el texto (interruptor de 40px + 10px de separación) */
+.ajuste-nota { margin: -4px 0 10px 50px; font-size: 13px; line-height: 1.45; color: var(--gris); }
+.ajuste-nota:empty { display: none; }

@@ -108,3 +108,14 @@ function cargarChart() {
   }
   return cargaChart;
 }
+
+/* Lo que llega de fuera de la app (algo compartido en app-35, un aviso del teléfono en app-36) espera a que
+   entres y cargue tu catálogo; luego se atiende. Revisa cada medio segundo, hasta 15 minutos. */
+function cuandoHayCatalogo(fn) {
+  let intentos = 0;
+  const revisar = () => {
+    if (document.body.classList.contains("con-sesion") && Nucleo.datos.peliculas().length) { fn(); return; }
+    if (++intentos < 1800) setTimeout(revisar, 500);
+  };
+  setTimeout(revisar, 600);
+}

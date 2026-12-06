@@ -10,8 +10,8 @@ const SHELL = [
   "./icon-512.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./paquete.css?v=574d59ea84",
-  "./paquete.js?v=ad62ce2119"
+  "./paquete.css?v=44e32baaa8",
+  "./paquete.js?v=6e48a9e032"
 ];
 
 // Archivos con huella (?v=…): su contenido nunca cambia, así que la copia guardada siempre sirve
@@ -45,7 +45,7 @@ self.addEventListener("message", e => {
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     const claves = await caches.keys();
-    await Promise.all(claves.filter(k => k !== VERSION && k !== IMAGENES).map(k => caches.delete(k)));
+    await Promise.all(claves.filter(k => k !== VERSION && k !== IMAGENES && k !== AVISOS).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -155,4 +155,92 @@ async function paginaNueva(req, cache) {
     await cache.put("./index.html", r.clone());
   } catch (err) { /* conexión cortada a medias: la copia guardada sigue como estaba */ }
   return r;
+}
+
+/* ---------- Avisos en el teléfono (app-36), sin servidor ----------
+   Con el ajuste encendido, la app guarda en la caché «catalogo-avisos» una agenda con los avisos de los
+   próximos días. Cuando el navegador despierta al service worker (periodicsync: Chrome o Edge con la app
+   instalada, más o menos una vez al día), se muestra un solo aviso con lo de hoy, y nunca dos veces. */
+const AVISOS = "catalogo-avisos";
+const AGENDA = "./avisos/agenda.json";
+const MOSTRADOS = "./avisos/mostrados.json";
+
+self.addEventListener("periodicsync", e => {
+  if (e.tag === "avisos-del-dia") e.waitUntil(avisarHoy());
+});
+
+const diaLocal = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+async function leerGuardado(cache, url, defecto) {
+  const r = await cache.match(url);
+  if (!r) return defecto;
+  try { return await r.json(); } catch (err) { return defecto; }
+}
+
+async function avisarHoy(ahora = new Date()) {
+  if (self.Notification && Notification.permission !== "granted") return [];
+  if (!(await caches.has(AVISOS))) return [];               // ajuste apagado
+  const cache = await caches.open(AVISOS);
+  const agenda = await leerGuardado(cache, AGENDA, null);
+  if (!agenda || !Array.isArray(agenda.items)) return [];
+  const hoy = diaLocal(ahora);
+  const semana = diaLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 7));
+  const mostrados = await leerGuardado(cache, MOSTRADOS, {});
+  Object.keys(mostrados).forEach(k => { if (!(mostrados[k] >= semana)) delete mostrados[k]; });
+  const nuevos = agenda.items
+    .filter(a => a && a.dia === hoy && a.titulo && !mostrados[a.id + "|" + a.dia])
+    .sort((a, b) => (b.prioridad || 0) - (a.prioridad || 0));
+  if (!nuevos.length) return [];
+  const uno = nuevos.length === 1 ? nuevos[0] : null;
+  const lineas = nuevos.slice(0, 4).map(a => a.titulo);
+  if (nuevos.length > 4) lineas.push("y " + (nuevos.length - 4) + " más");
+  const hora = ahora.getHours();
+  await self.registration.showNotification(uno ? uno.titulo : "Hoy en tu catálogo", {
+    body: uno ? (uno.cuerpo || "") : lineas.join("\n"),
+    icon: "./icon-192.png",
+    badge: "./badge-96.png",
+    tag: "catalogo-hoy",                 // el aviso de hoy reemplaza al de ayer
+    renotify: true,
+    silent: hora < 8 || hora >= 22,      // de noche llega sin sonido
+    lang: "es-MX",
+    data: uno ? { accion: uno.accion || "inicio", ver: uno.ver || "" } : { accion: "inicio" }
+  });
+  nuevos.forEach(a => { mostrados[a.id + "|" + a.dia] = a.dia; });
+  await cache.put(MOSTRADOS, new Response(JSON.stringify(mostrados), { headers: { "Content-Type": "application/json" } }));
+  return nuevos.map(a => a.id);
+}
+
+// Para cuando haya un servidor de avisos: muestra lo que mande, con el mismo formato que la agenda
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { cuerpo: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || "Mi catálogo", {
+    body: d.cuerpo || "",
+    icon: "./icon-192.png",
+    badge: "./badge-96.png",
+    tag: d.etiqueta || "catalogo-push",
+    lang: "es-MX",
+    data: { accion: d.accion || "inicio", ver: d.ver || "" }
+  }));
+});
+
+// Tocar un aviso: si la app está abierta, se trae al frente y se le dice qué abrir; si no, se abre
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(abrirAviso(e.notification.data || {}));
+});
+
+async function abrirAviso(d) {
+  const raiz = new URL(self.registration.scope).pathname;
+  const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const app = ventanas.find(c => { const p = new URL(c.url).pathname; return p === raiz || p === raiz + "index.html"; });
+  if (app) {
+    try { await app.focus(); } catch (err) { /* el navegador no siempre deja traerla al frente */ }
+    app.postMessage({ tipo: "aviso", accion: d.accion || "inicio", ver: d.ver || "" });
+    return app;
+  }
+  const url = new URL(self.registration.scope);
+  if (d.accion && d.accion !== "inicio") url.searchParams.set("aviso", d.accion);
+  if (d.ver) url.searchParams.set("ver", d.ver);
+  return self.clients.openWindow(url.href);
 }

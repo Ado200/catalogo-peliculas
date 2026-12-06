@@ -714,7 +714,8 @@ input[type=range]:focus-visible { outline:2px solid var(--azul); outline-offset:
 #panelAvanzados #presetGuardar { background: var(--azul, #0a84ff); color: #fff; }
 #panelAvanzados #limpiar { background: var(--boton-suave); color: var(--texto); }
 @media (max-width: 420px) {
-  #panelAvanzados { grid-template-columns: 1fr; }
+  /* minmax(0, …): un texto largo que no se parte ya no ensancha el menú más allá de la pantalla */
+  #panelAvanzados { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ===== fila-superior ===== */
@@ -1301,6 +1302,9 @@ body.oscuro #tabbar .lg-indicador { background:linear-gradient(180deg, rgba(255,
 /* Limpieza de la lista: filtro de vistas y contador/estado viven ahora en Configuración */
 #toolbarVistas{display:none !important}
 .estado-datos{margin-top:6px}
+/* En el menú, la línea de estado («Hay novedades en la app…», «Guardando…») usa dos renglones si hace falta */
+.estado-datos{flex-wrap:wrap;row-gap:4px}
+.estado-datos #contador,.estado-datos #estadoGuardado{white-space:normal;text-align:left}
 /* Legibilidad: los paneles con texto (ventanas, menú, chat, modales) quedan más opacos; el fondo se ve solo como tinte */
 .ayuda-caja, .panel-avanzados, #panelMas, #chatPanel, #modal .ventana, #actorModal .ventana, #statsModal .ventana, .hoy {
   background:linear-gradient(180deg, rgba(255,255,255,max(.9, var(--vidrio-a,.72))), rgba(255,255,255,max(.86, var(--vidrio-a,.72)))) !important;
@@ -2119,7 +2123,7 @@ button:active, .pildora:active, .chipc:active, .etiqueta:active,
 
 /* ===== Ajustes: interruptores y juegos opcionales ===== */
 .ajuste-switch, .chat-switch { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--texto); margin: 8px 0; cursor: pointer; }
-.ajuste-switch input, .chat-switch input { width: 40px; height: 24px; accent-color: var(--azul); cursor: pointer; }
+.ajuste-switch input, .chat-switch input { flex-shrink: 0; width: 40px; height: 24px; margin: 0; accent-color: var(--azul); cursor: pointer; }
 .chat-switch { font-size: 13px; color: var(--gris); padding: 0 14px; }
 body.sin-juego #retoMes, body.sin-juego #pregunta, body.sin-juego #actividad { display: none !important; }
 
