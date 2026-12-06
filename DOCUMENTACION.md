@@ -8,7 +8,8 @@ Página: https://ado200.github.io/catalogo-peliculas/
 
 | Componente | Función |
 |---|---|
-| GitHub Pages | Aloja la app: `index.html`, `paquete.js`, `paquete.css`, `manifest.json` y `sw.js`. No hay servidor propio. |
+| GitHub Pages | Aloja la app: `index.html`, `paquete.js`, `paquete.css`, `manifest.json` y `sw.js`. |
+| Cloudflare (Worker «catalogo-peliculas») | Servidor pequeño solo para «Juntos» (`servidor/`): guarda los enlaces compartidos en la base gratuita de un Durable Object y manda los avisos (Web Push). Ver «Juntos: ver películas con alguien». |
 | Google Sheets | Base de datos del catálogo (títulos, datos, temas, tráilers). |
 | Apps Script (`Código.gs`) | Completa datos desde TMDB y YouTube. Tiene un activador que corre `completarTodo` cada 10 minutos. |
 | Apps Script (`Datos.gs`) | Llena las columnas de TMDB (fondo, logo, dónde verla, calificación, clasificación y etiquetas), revisa las series y guarda la filmografía de tus actores. Corre `ponerDatosAlDia` cada hora. Ver [apps-script/LEEME.md](apps-script/LEEME.md). |
@@ -40,10 +41,13 @@ Página: https://ado200.github.io/catalogo-peliculas/
 | Preferencias de la app (tema, avisos cerrados en Inicio, última elección del Oráculo) | `localStorage` del navegador | Solo ese navegador |
 | Agenda de avisos del teléfono (si encendiste «Avisos en el teléfono») | Caché del navegador (`catalogo-avisos`) | Solo ese teléfono |
 | Claves de TMDB y YouTube | Propiedades del script en Apps Script | Solo quien tenga acceso al proyecto de Apps Script |
+| «Juntos»: nombres, votos, respuestas, películas de las listas, cartas a amigos y suscripciones de avisos | Servidor «Juntos» (Cloudflare), hasta que vence cada enlace | Solo quien tiene el enlace; votos y suscripciones, ni eso (ver «Juntos») |
+| Llaves de tus enlaces de «Juntos» | `localStorage` (`juntos_salas`) | Solo ese navegador |
 
 ## Secretos (nunca en el repositorio)
 
 - `TMDB_TOKEN` y `YOUTUBE_KEY` se guardan en Apps Script, en Configuración del proyecto → Propiedades del script.
+- La llave de los avisos de «Juntos» (VAPID) la crea el propio servidor la primera vez y vive solo en su base de Cloudflare; no hay que configurarla.
 - El ID de cliente OAuth y el ID de la hoja sí están en `index.html`. No son secretos, pero si cambian hay que actualizarlos en ambos lugares.
 
 ## Dependencias externas
@@ -61,6 +65,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 3. En Google Cloud, activa Google Sheets API, Google Drive API y YouTube Data API v3. Crea un ID de cliente OAuth tipo aplicación web y agrega el origen de la página en "Orígenes de JavaScript autorizados".
 4. Cambia `HOJA_ID` y `CLIENT_ID` en `index.html`.
 5. Sube el repositorio completo a uno público y activa GitHub Pages (rama `main`, carpeta raíz). El flujo «Versionar la app automáticamente» arma el paquete y pone la versión en cada cambio.
+6. Para «Juntos»: en Cloudflare › Workers, conecta el repositorio (Workers Builds) a un Worker llamado `catalogo-peliculas`. Cada cambio en `main` se publica solo con `wrangler.jsonc`. Si cambias el nombre o la cuenta, cambia la dirección del servidor en `app-41-juntos.js` y `juntos.js` (constante `API`) y los orígenes permitidos en `servidor/index.js`.
 
 ## Velocidad: el paquete
 
@@ -315,20 +320,59 @@ La ventana **Series** (📺, `app-09a-ficha-series.js`) usa las pestañas `serie
 - **«Te falta de su filmografía»** (`app-37-actores.js`): lee la pestaña `actores` una vez por sesión, al abrir el primer actor (con el ahorro de datos, solo si tocas el botón). Un título cuenta como tuyo si coincide su número de TMDB o su título (o el original) con el año ±1. **«＋ Agregar»** abre la hoja de agregar con el título y su enlace de TMDB, así la fila nueva ya lleva si es película o serie y su año; al agregarla, el botón queda «✓ Agregada».
 - **«Tus actores favoritos»**, en Películas › Actores: los 5 con mejor promedio de tus estrellas, con al menos 2 títulos calificados. Usa un promedio bayesiano: con pocas calificadas, el puntaje se acerca a tu promedio general, así nadie gana por una sola de 5★.
 
+## Juntos: ver películas con alguien
+
+Configuración › **Con alguien › «Juntos»** (también en Herramientas, en la ficha y en el Oráculo). Quien recibe el enlace no necesita cuenta ni la app: abre `juntos.html#…` en su navegador.
+
+| | Qué hace | Enlace |
+|---|---|---|
+| **Elegir juntos (Match)** | Una baraja de hasta 12 películas (tus pendientes, cualquiera que no hayas visto o las que propuso el Oráculo). Cada quien desliza en su teléfono: derecha sí, izquierda no (o flechas, o botones). Nadie ve los votos de los demás, solo cuántas lleva. Si todas dicen que sí a la misma: **«¡Match!»**, en las dos pantallas, sin recargar. Dentro de la app, «Hacer plan» la deja como plan con esa persona. | `#m=` |
+| **«¿Vienes?»** | Película, día, hora, lugar y mensaje. Cada quien contesta «Sí voy», «Tal vez» o «No puedo», con una nota. Quien va puede pedir un aviso 3 horas antes o agregarlo a su calendario (.ics). También queda como plan en tu app. | `#i=` |
+| **Lista compartida** | Una lista que todas las personas llenan y marcan como vista; puede empezar con tus pendientes. | `#l=` |
+| **Carta a un amigo** | Una carta con la película que se abre el día que elijas. Antes solo se ve el sobre cerrado con la cuenta atrás: el texto ni siquiera sale del servidor. Quien la recibe puede pedir un aviso para ese día (a las 10:00). | `#c=` |
+
+Además, en el **Buzón** las cartas para ti mismo pueden avisarte de verdad el día que se abren («Avísame ese día con una notificación»): al servidor solo va el título y la fecha; el texto se queda en tu teléfono.
+
+**Archivos.** `app-41-juntos.js` y `estilos-juntos.css` (la ventana dentro de la app, en el paquete); `juntos.html`, `juntos.js`, `juntos.css` y `sw-juntos.js` (la página de la otra persona y su service worker de avisos; dentro de la app se abre en una capa y usa el tema y los avisos de la app). La app guarda la llave de cada enlace en `localStorage` (`juntos_salas`); «Lo que tienes abierto» muestra cómo va cada uno.
+
+**Servidor** (`servidor/`, Worker `catalogo-peliculas` con `wrangler.jsonc`):
+
+- `index.js` atiende `/api/…` (con CORS solo para la app) y entrega todo lo demás como archivos estáticos; `.assetsignore` deja fuera el servidor, las pruebas y la documentación.
+- `central.js` es un Durable Object con SQLite (plan gratuito): tablas `salas`, `personas`, `elementos` y `envios` (avisos programados). Una alarma borra lo vencido y manda los avisos; reintenta hasta 4 veces si el servicio de avisos falla y olvida las suscripciones que ya no existen.
+- `push.js` cifra los avisos (RFC 8291) y los firma (VAPID, RFC 8292) con WebCrypto, sin librerías. `util.js` limpia y limita todo lo que llega.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/salud` · `GET /api/push/clave` | Estado · llave pública para suscribirse a avisos |
+| `POST /api/salas` | Crea un enlace (`match`, `invitacion`, `lista`, `carta` o `aviso`); responde su `id` y la llave de quien lo creó |
+| `GET`, `PATCH`, `DELETE /api/salas/:id` | Verlo · renombrar la lista · borrarlo (solo quien lo creó) |
+| `POST /api/salas/:id/personas` · `PATCH`, `DELETE /api/salas/:id/yo` | Entrar · votar, contestar, nombre, nota o avisos · salir |
+| `POST /api/salas/:id/elementos` · `PATCH`, `DELETE …/elementos/:eid` | Agregar a la lista · marcar vista · quitar |
+| `POST /api/subs/cambiar` | El navegador renovó su suscripción de avisos |
+
+Seguridad: los enlaces tienen 16 caracteres al azar y cada persona una llave propia de 32 (cabecera `X-Persona`); el servidor solo guarda su huella SHA-256. Límites por IP (crear 40 por hora; escribir 400 y leer 2000 cada 10 minutos), cuerpos de hasta 48 KB y cupo de personas por enlace (match 8, invitación 40, lista 12, carta 6). Los pósters solo se aceptan de `image.tmdb.org` y las suscripciones solo de los servicios de avisos de Google, Mozilla, Microsoft y Apple.
+
+**Cuándo se borra todo** (solo, sin que nadie haga nada): un match 30 días después del último voto; una invitación 7 días después de la función; una lista un año después del último cambio; una carta un año después de abrirse; un aviso del Buzón 2 días después de llegar. Quien creó el enlace lo puede borrar antes (× en «Lo que tienes abierto») y cualquiera puede salirse.
+
+Para probarlo en tu computadora: `npx wrangler dev` sirve la app y el servidor en `http://localhost:8787`; la app usa el servidor de su mismo origen cuando está en `localhost`, `127.0.0.1` o `*.workers.dev`.
+
 ## Pruebas automáticas
 
-En cada PR, el flujo **«Pruebas automáticas»** (`.github/workflows/pruebas.yml`) arma el paquete y corre dos pruebas:
+En cada PR, el flujo **«Pruebas automáticas»** (`.github/workflows/pruebas.yml`) arma el paquete y corre tres pruebas:
 
 - `node pruebas/revisar.mjs` (sin navegador, unos segundos): la sintaxis de todo el código; que existan los archivos que piden `index.html`, `sw.js` y `manifest.json`; que no se repitan los id; que el paquete tenga la misma huella en `index.html` y `sw.js`; los nombres de «compartir hacia la app»; que el paquete incluya todos los archivos; y la prueba simulada de `Datos.gs` (`pruebas/datos-gs.mjs`).
-- `node pruebas/humo.mjs` (Chromium, un par de minutos): sirve la app como GitHub Pages y la abre con datos de ejemplo (`pruebas/datos-demo.json`). Revisa la entrada, Inicio, el catálogo, una ficha, que el menú quepa en la pantalla, compartir hacia la app, la agenda de avisos, el service worker, la apertura sin conexión, la llegada desde un aviso, las series con fechas, los actores (favoritos, lo que te falta y «＋ Agregar»), que lo que marcas al agregar un título no se pierda en la sesión siguiente, «Ver película», el mapa del mundo (países en cualquier idioma, «Mapa de viaje» y el Pasaporte), el Oráculo con el tema claro (torneo de 8, «Quiero reír», el maratón de una saga y su calendario), clasificar como juego, Tu Hoy a distintas horas (con el reloj del navegador fijo en un viernes y un sábado) y la vista de computadora, sin errores en la página.
+- `node pruebas/servidor.mjs` (sin navegador ni Cloudflare, unos segundos): corre el servidor de «Juntos» en Node (`pruebas/servidor-local.mjs`, con `node:sqlite`) y un reloj falso. Revisa los cuatro tipos de enlace, que nadie vea los votos ni la carta antes de tiempo, los permisos, los límites, los vencimientos, los avisos programados y sus reintentos; descifra cada aviso con `node:crypto` y comprueba su firma VAPID.
+- `node pruebas/humo.mjs` (Chromium, un par de minutos): sirve la app como GitHub Pages y la abre con datos de ejemplo (`pruebas/datos-demo.json`). Revisa la entrada, Inicio, el catálogo, una ficha, que el menú quepa en la pantalla, compartir hacia la app, la agenda de avisos, el service worker, la apertura sin conexión, la llegada desde un aviso, las series con fechas, los actores (favoritos, lo que te falta y «＋ Agregar»), que lo que marcas al agregar un título no se pierda en la sesión siguiente, «Ver película», el mapa del mundo (países en cualquier idioma, «Mapa de viaje» y el Pasaporte), el Oráculo con el tema claro (torneo de 8, «Quiero reír», el maratón de una saga y su calendario), clasificar como juego, Tu Hoy a distintas horas (con el reloj del navegador fijo en un viernes y un sábado), «Juntos» con dos teléfonos (el match con su «¡Match!» en las dos pantallas, «¿Vienes?», la lista compartida y las cartas cerradas y abiertas, con el servidor corriendo en la misma prueba) y la vista de computadora, sin errores en la página.
 
 Si algo falla, el PR muestra una ✗ y deja capturas en «Artifacts». Para correrlas en tu computadora:
 
 ```bash
 npm install --no-save --no-package-lock esbuild@0.24.2 playwright@1.63.0
 npx playwright install chromium
-node pruebas/revisar.mjs && node pruebas/humo.mjs
+node pruebas/revisar.mjs && node pruebas/servidor.mjs && node pruebas/humo.mjs
 ```
+
+`servidor.mjs` y `humo.mjs` necesitan Node 22.13 o más nuevo (por `node:sqlite`).
 
 ## Funciones principales de `Código.gs`
 
@@ -352,7 +396,8 @@ node pruebas/revisar.mjs && node pruebas/humo.mjs
 - Google Sheets y Apps Script no están pensados para miles de registros ni muchos usuarios simultáneos.
 - El permiso de Sheets es más amplio de lo necesario.
 - Las cuotas de la API de YouTube y de Apps Script pueden agotarse con uso intensivo.
-- Los avisos en el teléfono dependen del navegador (Chrome o Edge con la app instalada) y no llegan a una hora exacta. En iPhone hace falta un servidor de avisos.
+- Los avisos en el teléfono dependen del navegador (Chrome o Edge con la app instalada) y no llegan a una hora exacta. Los de «Juntos» sí llegan a su hora (los manda el servidor); en iPhone solo con la app o la página agregada a la pantalla de inicio (iOS 16.4 o más nuevo).
+- «Juntos» no es en vivo: la página pregunta cada pocos segundos mientras está abierta (match 4 s, lista 8 s, invitación 12 s). El plan gratuito de Cloudflare alcanza de sobra para un uso personal.
 - Compartir hacia la app solo funciona en Android; iPhone no lo permite a las apps web.
 - Las series se revisan una vez al día: un capítulo que TMDB agrega hoy aparece en la app a más tardar mañana.
 - «Te falta de su filmografía» muestra los 15 títulos más conocidos de cada actor según TMDB, para los primeros 300 actores de tu catálogo.

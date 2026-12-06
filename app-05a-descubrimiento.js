@@ -453,9 +453,20 @@ function abrirBuzon() {
         vistas.map(p => '<option>' + esc(p.titulo) + '</option>').join("") + '</select></label>' +
         '<label class="campo">Tu mensaje<textarea id="cartaTexto" rows="4" placeholder="¿Qué sentiste hoy? ¿Qué quieres recordar?"></textarea></label>' +
         '<label class="campo">Leer en<select id="cartaMeses"><option value="6">6 meses</option><option value="12">1 año</option></select></label>' +
+        (window.Juntos && Juntos.puedeAvisar() ? '<label class="campo campo-check"><input type="checkbox" id="cartaAviso" checked> Avísame ese día con una notificación</label>' : '') +
         '<button type="button" class="pildora destacado" id="guardarCarta">Guardar carta</button>'
-      : '<p class="meta">Marca una película como vista para escribirle una carta.</p>');
+      : '<p class="meta">Marca una película como vista para escribirle una carta.</p>') +
+    (window.Juntos ? '<div class="buzon-amigo"><p class="meta">¿Prefieres que le llegue a alguien más, junto con la película? Se abre el día que elijas.</p>' +
+      '<button type="button" class="pildora" id="cartaAmigo">Carta a un amigo</button></div>' : '');
   abrirVentanaSimple("buzon", "Buzón de cartas", cuerpo);
+
+  const amigo = document.getElementById("cartaAmigo");
+  if (amigo) amigo.addEventListener("click", () => {
+    const elegida = document.getElementById("cartaPeli");
+    const t = elegida ? elegida.value : "";
+    document.querySelector("#buzon [data-cerrar]").click();
+    Juntos.cartaAmigo(t);
+  });
 
   const marcarLeidas = document.getElementById("marcarLeidas");
   if (marcarLeidas) marcarLeidas.addEventListener("click", () => {
@@ -471,12 +482,21 @@ function abrirBuzon() {
     const titulo = document.getElementById("cartaPeli").value;
     const texto = document.getElementById("cartaTexto").value.trim();
     if (!texto) { avisar("Escribe algo en la carta antes de guardarla."); return; }
+    const meses = Number(document.getElementById("cartaMeses").value);
+    const plazo = document.getElementById("cartaMeses").selectedOptions[0].text;     // antes de cerrar la ventana
+    const conAviso = !!(document.getElementById("cartaAviso") || {}).checked;
     Nucleo.datos.marcas()[titulo] = Object.assign({}, Nucleo.datos.marcas()[titulo], {
-      carta: { texto, fecha: hoyLocalISO(), meses: Number(document.getElementById("cartaMeses").value), leida: false }
+      carta: { texto, fecha: hoyLocalISO(), meses, leida: false }
     });
     programarGuardado();
     document.querySelector("#buzon [data-cerrar]").click();
-    avisar("Carta guardada. Se abrirá dentro de " + document.getElementById("cartaMeses").selectedOptions[0].text + ".");
+    avisar("Carta guardada. Se abrirá dentro de " + plazo + ".");
+    // Fase 5: aviso de verdad ese día, aunque la app esté cerrada (servidor «Juntos»; el texto no sale del teléfono)
+    if (conAviso && window.Juntos) {
+      Juntos.avisoCarta(titulo, fechaMasMeses(hoyLocalISO(), meses), meses)
+        .then(() => avisar("Carta guardada. Ese día te llegará una notificación."))
+        .catch(e => avisar(e.message + " La carta sí quedó guardada."));
+    }
   });
 }
 

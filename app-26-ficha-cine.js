@@ -522,7 +522,8 @@
       b('data-fc="pasaporte"', "pasaporte", "Pasaporte de cine") +
       '<a href="' + esc(urlSonora) + '" target="_blank" rel="noopener">' + icono("musica", 19) + '<span>Banda sonora</span></a>' +
       b('data-fc="carta"', "carta", "Escribir carta") +
-      b('data-fc="votar"', "corazon", "Votar en pareja") +
+      (window.Juntos ? b('data-fc="invitar"', "calendario", "Invitar: ¿Vienes?") + b('data-fc="cartaAmigo"', "carta", "Carta a un amigo") : "") +
+      b('data-fc="votar"', "corazon", window.Juntos ? "Elegir con alguien" : "Votar en pareja") +
     '</section>';
   }
 
@@ -1215,7 +1216,9 @@
     else if (accion === "boleto") mostrarBoleto(p);
     else if (accion === "pasaporte") abrirPasaporte();
     else if (accion === "carta") { cerrarDetalle(); abrirBuzon(); }
-    else if (accion === "votar") { cerrarDetalle(); abrirVotacionPareja(); }
+    else if (accion === "votar") { cerrarDetalle(); if (window.Juntos) Juntos.abrir(); else abrirVotacionPareja(); }
+    else if (accion === "invitar" && window.Juntos) { const t = p.titulo; cerrarDetalle(); Juntos.invitar(t); }
+    else if (accion === "cartaAmigo" && window.Juntos) { const t = p.titulo; cerrarDetalle(); Juntos.cartaAmigo(t); }
     else if (accion === "capitulos") { const t = p.titulo; cerrarDetalle(); if (window.seriesApi) seriesApi.abrir(t); }
     else if (accion === "anterior") navegar(-1);
     else if (accion === "siguiente") navegar(1);

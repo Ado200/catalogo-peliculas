@@ -67,6 +67,7 @@ const DESC_HERRAMIENTAS = {
   sorpresa: "Una película según duración, género o actor.",
   animoBtn: "Ordena el catálogo según cómo te sientes hoy.",
   mapaViaje: "Qué países has visitado con tus películas.",
+  juntosBtn: "Con un enlace y sin cuenta: elijan qué ver deslizando cada quien en su teléfono, invita con «¿Vienes?», llenen una lista juntos o manda una carta que se abre el día que elijas.",
   parejaBtn: "Activa elegir solo entre las películas para ver con alguien.",
   votarPareja: "Cada quien vota sí o no, y ves en qué coinciden.",
   capsula: "Tus historias del año: tus números, tu mes, la que más te movió y una imagen para compartir.",

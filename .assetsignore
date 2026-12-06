@@ -1,0 +1,16 @@
+# Lo que NO se sube como archivo de la app al Worker de Cloudflare (wrangler.jsonc).
+# El código del servidor viaja aparte, empaquetado por wrangler.
+.git
+.github
+.wrangler
+.dev.vars*
+.env*
+.DS_Store
+.npmrc
+node_modules
+servidor
+pruebas
+herramientas
+apps-script
+wrangler.jsonc
+*.md

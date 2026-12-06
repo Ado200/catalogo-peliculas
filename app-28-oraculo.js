@@ -359,6 +359,7 @@
         (e.mostradas.length >= 2 ? '<button type="button" class="or-secundario" data-or="duelo">Duelo</button>' : "") +
         (e.lista.length >= 4 ? '<button type="button" class="or-secundario" data-or="torneo">Torneo de ' + (e.lista.length >= 8 ? 8 : 4) + '</button>' : "") +
         (window.Maraton ? '<button type="button" class="or-secundario" data-or="maraton">Maratón</button>' : "") +
+        (window.Juntos && e.lista.length >= 2 ? '<button type="button" class="or-secundario" data-or="juntos">Elegir con alguien</button>' : "") +
         '<button type="button" class="or-secundario" data-or="reiniciar">Volver a preguntar</button>' +
       '</div>' +
       (a ? '<p class="or-nota"><button type="button" class="or-enlace" data-or="ordenarAnimo" data-valor="' + esc(a.id) + '">Ordenar también el catálogo con este ánimo</button></p>' : "");
@@ -693,6 +694,7 @@
     if (accion === "duelo") { empezarDuelo(e.mostradas.slice(0, 2)); return; }
     if (accion === "torneo") { empezarTorneo(); return; }
     if (accion === "maraton") { abrirMaraton({ volver: true }); return; }
+    if (accion === "juntos" && window.Juntos) { const pelis = e.lista.slice(0, 12).map(x => x.c.p); cerrar(); Juntos.nuevoMatch(pelis); return; }
     if (accion.startsWith("maraton")) { accionMaraton(accion, b); return; }
     if (accion === "elige") { elegir(b.dataset.lado); return; }
     if (accion === "ordenarAnimo") {
