@@ -4,6 +4,13 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "fase-7-plataforma", titulo: "Más rápida, avisos en tu teléfono y agrega desde cualquier app", items: [
+      "La app abre más rápido: se descarga en dos archivos y las gráficas llegan solo cuando abres Estadísticas.",
+      "Agregar desde cualquier app: en Android, comparte una película desde IMDb, Netflix o YouTube y elige «Mi catálogo». Si ya la tienes, te lo dice; si no, la agregas a tu hoja con un toque.",
+      "También desde el menú: «➕ Agregar película o serie».",
+      "Avisos en el teléfono (en Ajustes): tus planes con alguien, los estrenos de tu catálogo y tu racha de trivia, aunque la app esté cerrada. Funciona en Chrome o Edge con la app instalada.",
+      "Correcciones: la franja «Sin conexión» ya no tapa el botón del menú, el menú ya no se sale de la pantalla y los estrenos en cines de tus pendientes ya aparecen en Avisos."
+    ] },
     { id: "fase-6-memoria", titulo: "Tu año en cine, tu diario visual y juegos con tu catálogo", items: [
       "Tu año en cine: tus historias del año (tus números, tu mes, la que más te movió y tu personalidad de cine) y una imagen para compartir. En diciembre te avisa cuando está lista.",
       "Diario visual: un calendario con los pósters de lo que viste, tu año en colores y tus notas.",

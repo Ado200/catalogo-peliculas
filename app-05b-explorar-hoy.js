@@ -71,6 +71,7 @@ const DESC_HERRAMIENTAS = {
   votarPareja: "Cada quien vota sí o no, y ves en qué coinciden.",
   capsula: "Tus historias del año: tus números, tu mes, la que más te movió y una imagen para compartir.",
   clasificar: "Clasifica rápido las películas que aún no tienes marcadas.",
+  agregarTitulo: "Busca un título en tu catálogo y, si no está, agrégalo a tu hoja. En Android también desde «Compartir» en otras apps.",
   estadisticas: "Gráficas de tus calificaciones y tus hábitos.",
   diario: "Un calendario con los pósters de lo que viste, tu año en colores y tus notas.",
   buzon: "Escribe cartas a tu yo futuro sobre una película.",
