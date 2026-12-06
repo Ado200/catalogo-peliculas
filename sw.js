@@ -1,7 +1,7 @@
 // Versión de la caché: la cambia sola el flujo «Versionar la app automáticamente» en cada cambio a main.
 // El código y los estilos viajan en paquete.js y paquete.css con una huella (?v=…) que cambia con su contenido
 // (la escribe herramientas/empaquetar.mjs): se abren al instante desde la copia guardada, y lo nuevo llega con otra huella.
-const VERSION = "catalogo-20261206070526";
+const VERSION = "catalogo-20261206122428";
 const SHELL = [
   "./",
   "./index.html",
