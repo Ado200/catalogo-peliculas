@@ -1,6 +1,6 @@
-/* ===== Fase 2 · Modo Función y tema de la película (app-31-funcion.js) =====
+/* ===== Fase 2 · Modo Función (la sala) y tema de la película (app-31-funcion.js) =====
    La función siempre es oscura (es la sala de cine): texto blanco sobre negro con la luz del póster
-   en las orillas, nunca detrás del texto. ===== */
+   en las orillas, nunca detrás del texto. La película se ve arriba, en .fn-pantalla. ===== */
 
 /* ---------- Pantalla de la función ---------- */
 .fn {
@@ -73,6 +73,70 @@ body.funcion-abierta { overflow: hidden; }
 body.contraste-alto .fn-luz { display: none; }
 body.contraste-alto .fn-sec { border-color: #fff; }
 
+/* ---------- La película en la sala ---------- */
+.fn.con-video .fn-hoja { max-width: 1100px; }
+.fn-pantalla {
+  position: relative; flex: 0 0 auto; margin: 2px -22px 0; height: min(56vh, 560px); background: #000; overflow: hidden;
+  box-shadow: 0 0 90px 4px rgba(var(--fn-1), .38), 0 24px 60px rgba(0, 0, 0, .7);
+}
+.fn-pantalla[hidden] { display: none; }
+.fn-recorte { position: absolute; inset: 0; overflow: hidden; }
+.fn-recorte iframe { position: absolute; top: 0; left: calc(var(--recorte, 0px) * -1); width: calc(100% + var(--recorte, 0px)); height: 100%; border: 0; background: #000; }
+.fn-pantalla:fullscreen { margin: 0; height: 100%; border-radius: 0; box-shadow: none; }
+@media (min-width: 700px) { .fn-pantalla { margin: 2px 0 0; border-radius: 18px; height: max(300px, min(660px, calc(100vh - 350px))); } }
+.fn-cabeza .fn-completa { margin-left: auto; margin-right: 8px; }
+.fn-cabeza .fn-completa[hidden] { display: none; }
+.fn-cabeza .fn-completa + .fn-cerrar { margin-left: 0; }
+.fn-cabeza .fn-completa[hidden] + .fn-cerrar { margin-left: auto; }
+/* Con la película puesta, lo de abajo es compacto: la película es lo importante */
+.fn.con-video .fn-cuerpo { justify-content: flex-start; padding-top: 0; }
+.fn.con-video .fn-titulo { margin-top: 14px; font-size: clamp(22px, 5.6vw, 28px); }
+.fn.con-video .fn-horario { margin-top: 6px; font-size: 15.5px; }
+.fn.con-video .fn-progreso { margin-top: 14px; }
+.fn.con-video .fn-falta { margin-top: 8px; }
+.fn-pie-fila { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; max-width: none; margin-top: 16px; gap: 6px 14px; }
+.fn-pie-fila .fn-principal { min-width: 210px; padding: 0 26px; }
+.fn-herramientas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.fn-herramientas + .fn-aviso { margin-top: 6px; }
+.fn-herr {
+  min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(255, 255, 255, .08);
+  color: #fff; font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.fn-herr:hover { background: rgba(255, 255, 255, .16); }
+.fn-herr[aria-pressed="true"] { border-color: rgb(var(--fn-acento)); background: rgba(var(--fn-acento), .16); }
+.fn-aviso { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, .74); }
+.fn-nota { margin: 4px 0 0; font-size: 14.5px; color: rgba(255, 255, 255, .86); text-align: center; }
+.fn-pie > .fn-principal { gap: 10px; }
+/* Celular de lado: la película ocupa toda la pantalla (al enderezarlo vuelven los botones) */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .fn.con-video:not(.minimizada) .fn-pantalla { position: fixed; inset: 0; z-index: 5; height: auto; margin: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- La sala hecha barra: la película sigue sonando mientras usas la app ---------- */
+.fn.minimizada {
+  inset: auto max(8px, env(safe-area-inset-right, 0px)) calc(92px + env(safe-area-inset-bottom, 0px)) auto;
+  width: min(440px, calc(100vw - 16px)); height: auto; display: block; overflow: visible;
+  border-radius: 20px; background: #0b0a10; box-shadow: 0 16px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .08);
+  transition: none;
+}
+.fn.minimizada::after, .fn.minimizada .fn-luz, .fn.minimizada .fn-cabeza, .fn.minimizada .fn-cuerpo { display: none; }
+.fn.minimizada .fn-hoja { padding: 0; max-width: none; overflow: visible; transform: none; transition: none; }
+/* La película se aparta sin cambiar de tamaño: así sigue igual al volver */
+.fn.minimizada .fn-pantalla { position: fixed; left: -300vw; top: 0; margin: 0; visibility: visible; }
+.fn-barra-mini { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 10px; }
+.fn-barra-mini[hidden] { display: none; }
+.fn-bm-abrir { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: #fff; text-align: left; border-radius: 14px; }
+.fn-bm-poster { flex: 0 0 auto; width: 38px; height: 57px; border-radius: 9px; object-fit: cover; background: rgba(255, 255, 255, .1); }
+.fn-bm-poster.fn-sin-poster { font-size: 20px; }
+.fn-bm-texto { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; color: rgba(255, 255, 255, .9); }
+.fn-bm-texto b { font-size: 15.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fn-bm-marca { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.fn-bm-icono { flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+.fn-bm-x { flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: rgba(255, 255, 255, .92); }
+.fn-bm-x:hover, .fn-bm-abrir:hover .fn-bm-icono { background: rgba(255, 255, 255, .2); }
+body.contraste-alto .fn.minimizada { background: #000; box-shadow: 0 0 0 2px #fff; }
+
 /* ---------- «En función» en Inicio ---------- */
 body.tu-hoy #inicioBloques > #enFuncion { order: 2 !important; }
 body.con-funcion #inicioBloques > #decision { display: none !important; }
@@ -102,15 +166,6 @@ body.contraste-alto .ef-tarjeta { background: #000; border: 2px solid #fff; }
 /* ---------- Bandeja: aviso de la función ---------- */
 .bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .12); color: #c62f24; }
 body.oscuro .bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .2); color: #ff8b82; }
-
-/* ---------- Ficha: «Empezar función» ---------- */
-#modal.fc .fc-decidir span:has(.fc-funcion) { display: block; }
-#modal.fc .fc-decidir .fc-funcion {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 2px 0 4px; padding: 0 16px;
-  border: 0; border-radius: 999px; background: var(--fc-boton, #0a84ff); color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
-}
-#modal.fc .fc-decidir .fc-funcion .fc-ico { display: inline-block; color: #fff; }
-#modal.fc .fc-decidir .fc-funcion:hover { filter: brightness(1.08); }
 
 /* ---------- Tema de la película ---------- */
 body.tema-peli:not(.contraste-alto) {

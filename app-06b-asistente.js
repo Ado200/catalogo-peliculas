@@ -1593,13 +1593,14 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
     if (a.tipo === "maraton") return proponerMaratonIA(a.titulos);
   }
 
-  // La IA arma la noche: se confirma antes de abrir el modo cine
+  // La IA arma la noche: se confirma antes de poner la primera en la sala
   function proponerMaratonIA(titulos) {
     const films = (titulos || []).map(t => Nucleo.datos.peliculas().find(p => p.titulo === t)).filter(Boolean).slice(0, 5);
     if (!films.length) { burbuja("No encontré esas películas en tu catálogo.", "error"); return; }
     const lista = films.map(f => "• " + f.titulo + " (" + minutos(f) + " min)").join("\n");
-    preguntarConfirmacion("Te armé esta noche:\n\n" + lista + "\n\n¿La empezamos en modo cine?", "Empezar", () => {
-      if (typeof window.abrirModoCine === "function") window.abrirModoCine(films[0], films);
+    preguntarConfirmacion("Te armé esta noche:\n\n" + lista + "\n\n¿Empezamos con «" + films[0].titulo + "»?", "Ver película", () => {
+      if (window.ModoFuncion) ModoFuncion.ver(films[0]);
+      else abrirDetalle(films[0]);
     });
   }
 
@@ -1960,8 +1961,12 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
       abrirFicha();
       return true;
     }
-    burbuja("Va, la pongo aquí mismo: «" + p.titulo + "».", "ia");
-    try { abrirVerPelicula(p.titulo, p.trailer_es, p.trailer_en, p.link, true); }
+    const enSala = !!urlReproducible(p.link) && window.ModoFuncion;
+    burbuja(enSala ? "Va, la pongo aquí mismo: «" + p.titulo + "». Tu función empieza ya." : "No tengo su enlace, así que te pongo el tráiler de «" + p.titulo + "».", "ia");
+    try {
+      if (enSala) ModoFuncion.ver(p);
+      else abrirVerPelicula(p.titulo, p.trailer_es, p.trailer_en, "", true);
+    }
     catch (e) { burbuja("No pude abrir el reproductor. Te abro la ficha.", "error"); abrirFicha(); }
     return true;
   }

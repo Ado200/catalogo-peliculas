@@ -622,44 +622,6 @@ body.contraste-alto #modal.fc {
   --fc-suave-2: rgba(255,255,255,.22) !important;
 }
 
-/* ---------- Modo cine: el tráiler en grande con la luz del póster ---------- */
-.fc-cine {
-  position: fixed; inset: 0; z-index: 90;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
-  background: #000; overflow: hidden;
-  animation: fcCineEntra .4s ease both;
-}
-@keyframes fcCineEntra { from { opacity: 0; } to { opacity: 1; } }
-.fc-cine-luz {
-  position: absolute; inset: -15%; pointer-events: none; opacity: .9;
-  background:
-    radial-gradient(48% 42% at 50% 50%, rgba(var(--fc-1), .75), transparent 72%),
-    radial-gradient(38% 38% at 22% 28%, rgba(var(--fc-2), .7), transparent 72%),
-    radial-gradient(38% 38% at 78% 72%, rgba(var(--fc-3), .7), transparent 72%);
-  filter: blur(40px);
-  animation: fcLuz 9s ease-in-out infinite alternate;
-}
-@keyframes fcLuz { from { transform: scale(1) rotate(0deg); } to { transform: scale(1.12) rotate(6deg); } }
-.fc-cine-pantalla {
-  position: relative; width: min(100%, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9;
-  border-radius: 14px; overflow: hidden; background: #000;
-  box-shadow: 0 0 90px 6px rgba(var(--fc-1), .42), 0 30px 80px rgba(0,0,0,.75);
-}
-.fc-cine-pantalla iframe { display: block; width: 100%; height: 100%; border: 0; }
-.fc-cine-titulo { position: relative; margin: 18px 0 0; color: rgba(255,255,255,.82); font-size: 15px; font-weight: 650; letter-spacing: .02em; text-align: center; }
-.fc-cine-x {
-  position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px;
-  width: 44px; height: 44px; border: 0; border-radius: 50%;
-  background: rgba(255,255,255,.16); color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-}
-.fc-cine-x:hover { background: rgba(255,255,255,.26); }
-.fc-cine:fullscreen { padding: 0; }
-.fc-cine:fullscreen .fc-cine-pantalla { width: min(100vw, calc(100vh * 16 / 9)); border-radius: 0; }
-.fc-cine:fullscreen .fc-cine-titulo { display: none; }
-@media (prefers-reduced-motion: reduce) { .fc-cine, .fc-cine-luz { animation: none !important; } }
-
 /* ---------- Boleto, pasaporte e historia (diálogos) ---------- */
 .fc-boleto {
   --b1: 118,128,150; --b2: 86,96,118; --b3: 46,52,66;

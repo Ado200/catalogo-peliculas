@@ -177,10 +177,16 @@ Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
 
 ## Modo Función, tema de la película y computadora
 
-**Modo Función** (`app-31-funcion.js`, `estilos-funcion.css`): «Empezar» en Tu Hoy, en el Oráculo y en la ficha («Empezar función» o «Empezar episodio») abre una pantalla oscura con la luz del póster: «Función de las 9:40 p. m. · termina a las 11:47 p. m.», el avance, «Dónde verla» y «Ver ficha».
+**Modo Función: la sala** (`app-31-funcion.js`, `estilos-funcion.css`). Ver una película es un solo botón: **«Ver película»** en la ficha («Ver serie» en las series), «Empezar» en Tu Hoy y en el Oráculo, o pedírselo a Estela («ponla»). Abre una pantalla oscura con la luz del póster y la película puesta ahí mismo, con tu enlace de la columna `link`. Debajo: «Función de las 9:40 p. m. · termina a las 11:47 p. m.», el avance, «Terminé» y «Cancelar función».
 
-- La función queda guardada en el navegador (`funcion_activa`). Si cierras la pantalla, Inicio muestra «En función» con lo que falta.
-- «Terminé» marca la película como vista (o el episodio, en una serie) y Estela crítica pregunta qué te pareció. En una serie sin capítulos cargados se abre su lista para marcar el episodio.
+- Arriba, **pantalla completa**. Debajo de la película, **«Recortar orilla»** (esconde el menú lateral de la página, en tres pasos) y **«Abrir aparte»**, por si esa página no deja verla dentro de la app.
+- Con el celular de lado, la película ocupa toda la pantalla.
+- **«×» o Esc** vuelven a la app y la película sigue: la sala se vuelve una barra abajo («En función», el título y la hora de término). Al tocarla regresas a la sala sin que la película empiece de nuevo. Su «×» quita la película, y la función sigue en Inicio.
+- Sin enlace en la hoja, la sala muestra el póster y un solo botón: «Dónde verla» (la página de TMDB con sus plataformas o la búsqueda en JustWatch). En la ficha, esos títulos muestran «Ver tráiler» o «Dónde verla».
+- Ya no existen «Empezar función» ni el «Modo cine» del tráiler. El tráiler sigue en su sección de la ficha, y «Tráiler» en la portada de Inicio lo pone en el reproductor flotante.
+- La función queda guardada en el navegador (`funcion_activa`). Si cierras la pantalla, Inicio muestra «En función» con lo que falta; al tocarla vuelves a la sala, que ofrece «Ver película».
+- «Terminé» quita la película, la marca como vista (o el episodio, en una serie) y Estela crítica pregunta qué te pareció. En una serie sin capítulos cargados se abre su lista para marcar el episodio.
+- **Volver a verla:** si ya estaba vista, «Terminé» guarda la fecha de hoy en su historial (una vez por día), así cuenta en tu diario y en Tu año en cine. Si ya tiene estrellas, no vuelve a pedir la reseña.
 - Si pasa la hora de término sin respuesta, la bandeja de avisos pregunta «¿Terminaste…?». «Sí» la marca como vista; quitar el aviso la deja en pendientes. Después de día y medio la función se olvida sola.
 
 **Tema de la película:** la app toma el color del póster de lo que vas a ver (la función en curso o la propuesta de Tu Hoy): un brillo suave arriba y el color de la pestaña activa, con contraste revisado (WCAG AA). Se apaga en Ajustes con «Tema de la película» (`tema_pelicula`). Con alto contraste no se aplica.

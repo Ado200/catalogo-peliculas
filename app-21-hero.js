@@ -62,7 +62,7 @@
       if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false;
       abrirDetalle(p);
     } else {
-      abrirVerPelicula(p.titulo, String(p.trailer_es || ""), String(p.trailer_en || ""), String(p.link || ""));
+      abrirVerPelicula(p.titulo, String(p.trailer_es || ""), String(p.trailer_en || ""), "");
     }
   });
 

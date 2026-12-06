@@ -64,6 +64,7 @@ async function abrir({ ruta = "", ancho = 390, alto = 844, oscuro = true, series
     colorScheme: oscuro ? "dark" : "light", locale: "es-MX", timezoneId: "America/Cancun" });
   await ctx.route(url => !url.href.startsWith(ORIGEN), r => r.abort());    // Google, TMDB, fuentes: sin red
   await ctx.addInitScript(({ filas, series }) => {
+    if (window !== window.top) return;                       // solo la app, no la película de la sala
     if (localStorage.getItem("__prueba")) return;
     localStorage.setItem("__prueba", "1");
     localStorage.setItem("catalogo_hoja_cache", JSON.stringify({ fecha: new Date().toISOString(), filas }));
@@ -268,7 +269,48 @@ try {
     await ctx.close();
   }
 
-  // ===== 6. Computadora =====
+  // ===== 6. «Ver película»: un solo botón que abre la sala con la película; «×» la deja sonando en una barra =====
+  {
+    const { ctx, pagina, errores } = await abrir({ oscuro: false });
+    // La página de la película (en la hoja, la columna «link»): aquí, una de prueba
+    await ctx.route("https://peliculas.invalid/**", r => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<!doctype html><title>Coco</title><p>Reproductor</p>" }));
+    await entrar(pagina);
+    await pagina.evaluate(() => {
+      Nucleo.datos.peliculas().find(p => p.titulo === "Coco").link = "https://peliculas.invalid/coco";
+      abrirDetalle(Nucleo.datos.peliculas().find(p => p.titulo === "Coco"));
+    });
+    await pagina.waitForTimeout(900);
+    const ficha = await pagina.evaluate(() => {
+      const fc = document.querySelector("#detalle .fc"), b = document.getElementById("btnVerPelicula");
+      return { boton: b ? b.textContent.trim() : "", empezar: /Empezar (función|episodio)/.test(fc.textContent),
+        cine: !!fc.querySelector('[data-fc="cine"]') || /Modo cine/.test(fc.textContent) };
+    });
+    await ok(ficha.boton === "Ver película" && !ficha.empezar && !ficha.cine, "Ficha: un solo «Ver película», sin «Empezar función» ni «Modo cine» " + JSON.stringify(ficha), pagina);
+    await pagina.click("#btnVerPelicula");
+    await pagina.waitForTimeout(900);
+    const sala = await pagina.evaluate(() => {
+      const f = document.getElementById("funcion"), i = f && f.querySelector("#fnPantalla iframe");
+      if (i) i.__prueba = 1;
+      return { visible: !!f && !f.hidden && !document.getElementById("detalle").classList.contains("abierto"), src: i ? i.src : "",
+        enFuncion: !!(ModoFuncion.actual() && ModoFuncion.actual().titulo === "Coco"), terminar: !!f.querySelector('[data-fn="termine"]') };
+    });
+    await ok(sala.visible && sala.src === "https://peliculas.invalid/coco" && sala.enFuncion && sala.terminar, "«Ver película» abre la sala con la película y la función " + JSON.stringify(sala), pagina);
+    await pagina.click('#funcion [data-fn="minimizar"]');
+    await pagina.waitForTimeout(500);
+    const barra = await pagina.evaluate(() => {
+      const f = document.getElementById("funcion"), i = f.querySelector("#fnPantalla iframe"), b = document.getElementById("fnBarraMini");
+      return { sigue: !!i && i.__prueba === 1, barra: !!b && !b.hidden && b.getBoundingClientRect().height > 0, clase: document.body.classList.contains("funcion-minimizada") };
+    });
+    await ok(barra.sigue && barra.barra && barra.clase, "«×» vuelve a la app y la película sigue en la barra " + JSON.stringify(barra), pagina);
+    await pagina.click('#fnBarraMini [data-fn="agrandar"]');
+    await pagina.waitForTimeout(500);
+    await ok(await pagina.evaluate(() => { const i = document.querySelector("#fnPantalla iframe"); return !!i && i.__prueba === 1 && !document.body.classList.contains("funcion-minimizada"); }),
+      "Al tocar la barra regresa a la sala sin recargar la película", pagina);
+    await ok(!errores.length, "Sin errores en la sala" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
+  // ===== 7. Computadora =====
   {
     const { ctx, pagina, errores } = await abrir({ ancho: 1366, alto: 900 });
     await entrar(pagina);

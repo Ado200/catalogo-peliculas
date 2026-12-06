@@ -48,7 +48,6 @@
   const TRAZOS = {
     play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
     compartir: '<path d="M12 3.5v11M7.8 7.7 12 3.5l4.2 4.2"/><path d="M5.5 12v6.5A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V12"/>',
-    cine: '<rect x="3.5" y="9.5" width="17" height="10.5" rx="2"/><path d="M3.6 9.5 4.6 5.3l15-2 .6 4.3z"/><path d="M8.7 4.7l2.1 3.7M13.7 4l2.1 3.7"/>',
     reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     rayo: '<path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/>',
     hoja: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/>',
@@ -271,12 +270,14 @@
   function htmlAcciones(p) {
     const es = String(p.trailer_es || "").trim(), en = String(p.trailer_en || "").trim();
     const hayTrailer = (es && es !== "sin tráiler") || (en && en !== "sin tráiler");
-    const principal = p.link || hayTrailer
-      ? '<button type="button" class="boton fc-ver" id="btnVerPelicula" data-es="' + esc(es) + '" data-en="' + esc(en) + '" data-titulo="' + esc(p.titulo) + '" data-link="' + esc(p.link || "") + '">' +
-          icono("play", 18) + '<span>' + (p.link ? "Ver " + (esSerie(p) ? "serie" : "película") : "Ver tráiler") + '</span></button>'
+    // Con enlace en la hoja, «Ver película» abre la sala (app-31): empieza la función y pone la película.
+    // Sin enlace: el tráiler, o dónde verla.
+    const conEnlace = typeof urlReproducible === "function" ? !!urlReproducible(p.link) : !!p.link;
+    const principal = conEnlace || hayTrailer
+      ? '<button type="button" class="boton fc-ver" id="btnVerPelicula" data-es="' + esc(es) + '" data-en="' + esc(en) + '" data-titulo="' + esc(p.titulo) + '" data-link="' + esc(p.link || "") + '"' + (conEnlace ? "" : ' data-modo="trailer"') + '>' +
+          icono("play", 18) + '<span>' + (conEnlace ? "Ver " + (esSerie(p) ? "serie" : "película") : "Ver tráiler") + '</span></button>'
       : '<button type="button" class="boton fc-ver" data-fc="donde">' + icono("tele", 18) + '<span>Dónde verla</span></button>';
     return '<div class="fc-acciones fc-anim" style="--fc-i:4">' + principal +
-      (hayTrailer ? '<button type="button" class="fc-redondo" data-fc="cine" aria-label="Modo cine: tráiler en pantalla grande" title="Modo cine">' + icono("cine") + '</button>' : '') +
       '<button type="button" class="fc-redondo" id="btnCompartir" aria-label="Compartir" title="Compartir">' + icono("compartir") + '</button>' +
       (desdeAleatorio ? '<button type="button" class="fc-redondo" id="otraSugerencia" aria-label="Otra sugerencia al azar" title="Otra sugerencia">' + icono("dado") + '</button>' : '') +
     '</div>';
@@ -290,12 +291,6 @@
       partes.push(esSerie(p)
         ? icono("reloj", 16) + 'Un episodio terminaría a las <b class="fc-fin" data-min="' + min + '">' + esc(horaFin(min)) + '</b>'
         : icono("reloj", 16) + 'Si empiezas ahora, termina a las <b class="fc-fin" data-min="' + min + '">' + esc(horaFin(min)) + '</b>');
-    }
-    // Modo Función (app-31): la pantalla de sala con la hora de término
-    if (min && window.ModoFuncion && (esSerie(p) || !estadoDe(p).vista)) {
-      partes.push('<button type="button" class="fc-funcion" data-funcion="' + esc(p.titulo) + '">' +
-        '<svg class="fc-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>' +
-        (esSerie(p) ? "Empezar episodio" : "Empezar función") + '</button>');
     }
     // Coincidencia con tus gustos (app-29), solo en lo que aún no ves
     const fr = !estadoDe(p).vista && window.Cerebro ? Cerebro.frase(p) : null;
@@ -359,7 +354,7 @@
     const es = String(p.trailer_es || "").trim(), en = String(p.trailer_en || "").trim();
     if ((!es || es === "sin tráiler") && (!en || en === "sin tráiler")) return "";
     return '<section class="fc-sec fc-trailer fc-anim" style="--fc-i:9" aria-labelledby="fcTrailerT">' +
-      '<div class="fc-h"><h3 id="fcTrailerT">Tráiler</h3><button type="button" class="fc-mini-boton" data-fc="cine">' + icono("cine", 16) + 'Modo cine</button></div>' +
+      '<div class="fc-h"><h3 id="fcTrailerT">Tráiler</h3></div>' +
       bloqueTrailer(p) + '</section>';
   }
 
@@ -693,51 +688,6 @@
       setTimeout(() => { if (estado.p === p && !modal.classList.contains("fc-con-ambiente")) detenerAmbiente(); }, 9000);
     }, 2600);
   }
-
-  /* ---------- Modo cine: el tráiler en grande, con la luz del póster alrededor ---------- */
-  function abrirModoCine(p) {
-    const codigo = codigoTrailer(p);
-    if (!codigo) { avisar("Este título no tiene tráiler para el modo cine."); return; }
-    detenerAmbiente();
-    cerrarModoCine();
-    const capa = document.createElement("div");
-    capa.className = "fc-cine";
-    capa.setAttribute("role", "dialog");
-    capa.setAttribute("aria-modal", "true");
-    capa.setAttribute("aria-label", "Modo cine: " + p.titulo);
-    const c = estado.colores || PALETA_NEUTRA;
-    capa.style.setProperty("--fc-1", c[0].join(","));
-    capa.style.setProperty("--fc-2", c[1].join(","));
-    capa.style.setProperty("--fc-3", c[2].join(","));
-    capa.innerHTML = '<div class="fc-cine-luz" aria-hidden="true"></div>' +
-      '<div class="fc-cine-pantalla"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(codigo) +
-        '?autoplay=1&rel=0&modestbranding=1&cc_load_policy=1&cc_lang_pref=es&hl=es&playsinline=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="Tráiler de ' + esc(p.titulo) + '"></iframe></div>' +
-      '<p class="fc-cine-titulo">' + esc(p.titulo) + '</p>' +
-      '<button type="button" class="fc-cine-x" aria-label="Salir del modo cine">×</button>';
-    capa.addEventListener("click", e => { if (e.target === capa || e.target.closest(".fc-cine-x")) cerrarModoCine(); });
-    document.body.appendChild(capa);
-    capa.querySelector(".fc-cine-x").focus({ preventScroll: true });
-    vibrar(10);
-    try {
-      if (capa.requestFullscreen && window.matchMedia("(pointer: coarse)").matches) {
-        capa.requestFullscreen().then(() => {
-          if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
-        }).catch(() => {});
-      }
-    } catch (e) {}
-  }
-  function cerrarModoCine() {
-    const capa = document.querySelector(".fc-cine");
-    if (!capa) return false;
-    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
-    capa.remove();
-    const b = det.querySelector('[data-fc="cine"]');
-    if (b) b.focus({ preventScroll: true });
-    return true;
-  }
-  document.addEventListener("fullscreenchange", () => {
-    if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
-  });
 
   /* ---------- Sensaciones: vibración y claqueta (opcional) ---------- */
   function vibrar(patron) {
@@ -1168,7 +1118,6 @@
 
   function cerrar() {
     detenerAmbiente();
-    cerrarModoCine();
     clearInterval(timerFin);
     clearTimeout(timerEntrada);
     // «fc» se queda puesta: la hoja se desvanece con su diseño (la ficha clásica la quita al abrirse)
@@ -1227,8 +1176,7 @@
       sec.classList.toggle("recortada", !abre);
       b.textContent = abre ? "Leer menos" : "Leer más";
       b.setAttribute("aria-expanded", String(abre));
-    } else if (accion === "cine") abrirModoCine(p);
-    else if (accion === "ambiente-off") {
+    } else if (accion === "ambiente-off") {
       detenerAmbiente();
       try { localStorage.setItem("ficha_ambiente", "no"); } catch (er) {}
       const chk = document.getElementById("fichaAmbienteOn");
@@ -1297,17 +1245,11 @@
     if (Math.abs(dx) > 72 && Math.abs(dx) > Math.abs(dy) * 1.7 && dt < 650) navegar(dx < 0 ? 1 : -1);
   }, { passive: true });
 
-  // Teclado: ← → cambian de título; Esc sale primero del modo cine
+  // Teclado: ← → cambian de título
   window.addEventListener("keydown", e => {
-    if (e.key === "Escape" && document.querySelector(".fc-cine")) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      cerrarModoCine();
-      return;
-    }
     if (!modal.classList.contains("abierto") || !modal.classList.contains("fc")) return;
     if (e.altKey || e.ctrlKey || e.metaKey || (typeof enCampoDeTexto === "function" && enCampoDeTexto(e.target))) return;
-    if (document.querySelector(".ayuda-atajos, .fc-cine")) return;
+    if (document.querySelector(".ayuda-atajos")) return;
     if (e.key === "ArrowRight") { e.preventDefault(); navegar(1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); navegar(-1); }
   }, true);
