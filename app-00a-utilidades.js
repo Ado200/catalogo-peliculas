@@ -85,3 +85,26 @@ function cerrarFrase(texto) {
   const t = String(texto || "").trim();
   return !t || /[.!?…]$/.test(t) ? t : t + ".";
 }
+
+/* ---------- Gráficas (Chart.js): se descargan la primera vez que hacen falta, no al abrir la app ---------- */
+const CHART_URL = "vendor/chart.umd.js?v=4.4.1";
+let cargaChart = null;
+function cargarChart() {
+  if (window.Chart) return Promise.resolve(window.Chart);
+  if (!cargaChart) {
+    cargaChart = new Promise((listo, falla) => {
+      const s = document.createElement("script");
+      s.src = CHART_URL;
+      s.async = true;
+      s.onload = () => {
+        if (!window.Chart) { cargaChart = null; falla(new Error("Chart.js no quedó disponible")); return; }
+        // Movimiento reducido: las gráficas se dibujan sin animación
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
+        listo(window.Chart);
+      };
+      s.onerror = () => { cargaChart = null; s.remove(); falla(new Error("No se pudo descargar Chart.js")); };
+      document.head.appendChild(s);
+    });
+  }
+  return cargaChart;
+}

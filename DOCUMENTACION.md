@@ -8,7 +8,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 
 | Componente | Función |
 |---|---|
-| GitHub Pages | Aloja `index.html` y `manifest.json`. No hay servidor propio. |
+| GitHub Pages | Aloja la app: `index.html`, `paquete.js`, `paquete.css`, `manifest.json` y `sw.js`. No hay servidor propio. |
 | Google Sheets | Base de datos del catálogo (títulos, datos, temas, tráilers). |
 | Apps Script (`Código.gs`) | Completa datos desde TMDB y YouTube. Tiene un activador que corre `completarTodo` cada 10 minutos. |
 | Google Drive (`appDataFolder`) | Guarda las marcas personales de cada usuario en un archivo `marcas.json` privado de la app. |
@@ -47,6 +47,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 - TMDB: datos de títulos, pósters y reparto. Se requiere atribución y no se debe sugerir que TMDB respalda el proyecto.
 - YouTube Data API v3: búsqueda y validación de tráilers.
 - Google Identity Services y las APIs de Sheets y Drive.
+- Chart.js 4.4.1 (licencia MIT, en `vendor/`): las gráficas de Estadísticas. Se sirve desde la propia página.
 
 ## Cómo desplegar
 
@@ -54,7 +55,27 @@ Página: https://ado200.github.io/catalogo-peliculas/
 2. Crea un proyecto de Apps Script, pega `Código.gs`, agrega `TMDB_TOKEN` y `YOUTUBE_KEY`, y activa el activador de `completarTodo` cada 10 minutos.
 3. En Google Cloud, activa Google Sheets API, Google Drive API y YouTube Data API v3. Crea un ID de cliente OAuth tipo aplicación web y agrega el origen de la página en "Orígenes de JavaScript autorizados".
 4. Cambia `HOJA_ID` y `CLIENT_ID` en `index.html`.
-5. Sube `index.html`, `manifest.json` e `icon.svg` a un repositorio público y activa GitHub Pages (rama `main`, carpeta raíz).
+5. Sube el repositorio completo a uno público y activa GitHub Pages (rama `main`, carpeta raíz). El flujo «Versionar la app automáticamente» arma el paquete y pone la versión en cada cambio.
+
+## Velocidad: el paquete
+
+La app se escribe en muchos archivos (`app-*.js` y `estilos*.css`), pero el navegador descarga solo dos: `paquete.js` y `paquete.css`. Los arma `herramientas/empaquetar.mjs`: minimiza cada archivo y los une en el orden de `herramientas/paquete.json`, sin cambiar cómo funcionan.
+
+- Para armarlo a mano: `npm install --no-save esbuild@0.24.2` (una sola vez) y luego `node herramientas/empaquetar.mjs`. Escribe el paquete y pone su huella (`?v=…`) en `index.html` y `sw.js`.
+- Si se te olvida, no pasa nada: el flujo «Versionar la app automáticamente» lo vuelve a armar en cada cambio a `main`.
+- Para agregar un archivo de código o de estilos, súmalo en su lugar en `herramientas/paquete.json`. La herramienta avisa si hay un `app-*.js` o `estilos*.css` que no está en la lista.
+- `node herramientas/empaquetar.mjs --comprobar` no escribe nada: falla si el paquete no está al día.
+- No edites `paquete.js` ni `paquete.css` a mano: se sobrescriben.
+
+Qué se descarga y cuándo:
+
+| Pieza | Cuándo |
+|---|---|
+| `index.html`, `paquete.css` y `paquete.js` | Al abrir. Con el service worker, salen al instante de la copia guardada. |
+| Acceso de Google (`accounts.google.com/gsi/client`) | Cuando la página ya terminó de cargar. Si tocas «Entrar» antes, el botón espera a que llegue. |
+| Gráficas (`vendor/chart.umd.js`) | La primera vez que abres Estadísticas. |
+
+El service worker guarda la app completa: la página, el paquete y los íconos. Los archivos con huella se sirven primero desde la copia guardada, porque una huella nueva siempre es un archivo nuevo. Cuando hay una versión nueva, la página solo se guarda después de su paquete, así la copia nunca queda a medias sin conexión.
 
 ## Columnas opcionales de la hoja
 

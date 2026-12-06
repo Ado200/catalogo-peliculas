@@ -58,9 +58,7 @@
     if (e.shiftKey && (!dentro || document.activeElement === primero)) { e.preventDefault(); ultimo.focus(); }
     else if (!e.shiftKey && (!dentro || document.activeElement === ultimo)) { e.preventDefault(); primero.focus(); }
   });
-  // Movimiento reducido: las gráficas (Chart.js) se dibujan sin animación
-  const reducir = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reducir && window.Chart) Chart.defaults.animation = false;
+  // Movimiento reducido en las gráficas: lo aplica cargarChart() (app-00a) al descargar Chart.js
 })();
 
 /* Fase 0 · Registro del módulo «accesibilidad» en el núcleo (el código de arriba no cambia) */

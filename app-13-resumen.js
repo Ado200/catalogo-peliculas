@@ -21,7 +21,18 @@
   function pintarGustos() {
     pGus.innerHTML = "";
     const sec = document.getElementById("mapaGustos");
-    if (sec) { renderMapaGustos(); mover(sec, pGus); }
+    if (sec) {
+      const espera = renderMapaGustos();
+      if (espera && espera.then) {
+        // La primera vez se descargan las gráficas; al llegar, se vuelve a pintar la pestaña
+        pGus.innerHTML = '<p class="stats-vacio">Cargando gráficas…</p>';
+        espera.then(() => { if (!pGus.hidden) pintarGustos(); }, () => {
+          if (!pGus.hidden) pGus.innerHTML = '<p class="stats-vacio">No pude cargar las gráficas. Revisa tu conexión.</p>';
+        });
+        return;
+      }
+      mover(sec, pGus);
+    }
     if (!pGus.childNodes.length) pGus.innerHTML = '<p class="stats-vacio">Aún no hay datos de gustos. Califica algunas películas.</p>';
   }
   function pintarAno() {
