@@ -10,7 +10,7 @@ const SHELL = [
   "./icon-512.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./paquete.css?v=44e32baaa8",
+  "./paquete.css?v=c22764888e",
   "./paquete.js?v=6e48a9e032"
 ];
 

@@ -809,7 +809,8 @@ body[data-pestana="pendientes"] .aviso-opciones::-webkit-scrollbar-thumb { backg
 #chatCab{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--borde)}
 #chatCerrar{background:none;border:0;font-size:22px;color:var(--gris);cursor:pointer}
 .chat-uso{font-size:12px;color:var(--gris);padding:6px 14px;border-bottom:1px solid var(--borde)}
-.banner-offline{position:fixed;top:0;left:0;right:0;z-index:80;background:#ff9f0a;color:#1c1c1e;text-align:center;font-size:13px;padding:7px 12px}
+/* Franja «Sin conexión…»: ocupa su lugar arriba de la página (antes iba fija encima y tapaba el botón del menú) */
+.banner-offline{background:#ff9f0a;color:#1c1c1e;text-align:center;font-size:13px;line-height:1.4;padding:calc(7px + env(safe-area-inset-top,0px)) 12px 7px}
 .banner-offline[hidden]{display:none}
 .chat-uso.alerta{color:var(--error)}
 #chatGenero{background:var(--boton-suave);color:var(--texto);border:0;border-radius:999px;padding:4px 8px;font-size:12px;margin-left:auto}
