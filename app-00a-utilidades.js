@@ -85,3 +85,37 @@ function cerrarFrase(texto) {
   const t = String(texto || "").trim();
   return !t || /[.!?…]$/.test(t) ? t : t + ".";
 }
+
+/* ---------- Gráficas (Chart.js): se descargan la primera vez que hacen falta, no al abrir la app ---------- */
+const CHART_URL = "vendor/chart.umd.js?v=4.4.1";
+let cargaChart = null;
+function cargarChart() {
+  if (window.Chart) return Promise.resolve(window.Chart);
+  if (!cargaChart) {
+    cargaChart = new Promise((listo, falla) => {
+      const s = document.createElement("script");
+      s.src = CHART_URL;
+      s.async = true;
+      s.onload = () => {
+        if (!window.Chart) { cargaChart = null; falla(new Error("Chart.js no quedó disponible")); return; }
+        // Movimiento reducido: las gráficas se dibujan sin animación
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
+        listo(window.Chart);
+      };
+      s.onerror = () => { cargaChart = null; s.remove(); falla(new Error("No se pudo descargar Chart.js")); };
+      document.head.appendChild(s);
+    });
+  }
+  return cargaChart;
+}
+
+/* Lo que llega de fuera de la app (algo compartido en app-35, un aviso del teléfono en app-36) espera a que
+   entres y cargue tu catálogo; luego se atiende. Revisa cada medio segundo, hasta 15 minutos. */
+function cuandoHayCatalogo(fn) {
+  let intentos = 0;
+  const revisar = () => {
+    if (document.body.classList.contains("con-sesion") && Nucleo.datos.peliculas().length) { fn(); return; }
+    if (++intentos < 1800) setTimeout(revisar, 500);
+  };
+  setTimeout(revisar, 600);
+}

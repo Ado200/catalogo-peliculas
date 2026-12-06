@@ -1,5 +1,7 @@
 name: Versionar la app automáticamente
 
+# En cada cambio a main: vuelve a armar el paquete (paquete.css y paquete.js) desde los archivos
+# de la app y pone una versión nueva en sw.js, para que los teléfonos reciban el aviso de actualizar.
 on:
   push:
     branches: [main]
@@ -7,11 +9,27 @@ on:
 permissions:
   contents: write
 
+# Uno a la vez: si llegan dos cambios seguidos, el segundo espera y parte del último main
+concurrency:
+  group: versionar
+  cancel-in-progress: false
+
 jobs:
   versionar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Armar el paquete
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2
+          node herramientas/empaquetar.mjs
 
       - name: Poner una versión nueva en sw.js
         run: |
@@ -23,5 +41,10 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -am "Versión automática $V [skip ci]"
-          git push
+          git add paquete.css paquete.js index.html sw.js
+          git commit -m "Versión automática $V [skip ci]"
+          for intento in 1 2 3; do
+            git push && exit 0
+            git pull --rebase origin main
+          done
+          exit 1

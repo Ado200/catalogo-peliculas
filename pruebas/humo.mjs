@@ -1,0 +1,183 @@
+// Prueba de humo en un navegador de verdad (Chromium): sirve la app como GitHub Pages, la abre con datos de
+// ejemplo (pruebas/datos-demo.json) y revisa que arranque sin errores, también sin conexión.
+// Uso: node pruebas/humo.mjs
+// Necesita Playwright: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install chromium
+// Si algo falla, deja capturas en pruebas/resultados/.
+import { chromium } from "playwright";
+import http from "node:http";
+import { readFileSync, existsSync, statSync, mkdirSync } from "node:fs";
+import { join, extname, dirname, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
+const RESULTADOS = join(RAIZ, "pruebas", "resultados");
+const DEMO = JSON.parse(readFileSync(join(RAIZ, "pruebas", "datos-demo.json"), "utf8"));
+const HUELLA = (readFileSync(join(RAIZ, "index.html"), "utf8").match(/paquete\.js\?v=([0-9a-f]+)/) || [])[1];
+
+// ---------- Servidor local: el repositorio bajo /catalogo-peliculas/, como en GitHub Pages ----------
+const BASE = "/catalogo-peliculas/";
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".md": "text/plain; charset=utf-8" };
+const servidor = http.createServer((req, res) => {
+  const ruta = decodeURIComponent(new URL(req.url, "http://local").pathname);
+  if (!ruta.startsWith(BASE)) { res.writeHead(404); res.end(); return; }
+  let archivo = join(RAIZ, ruta.slice(BASE.length) || "index.html");
+  if (existsSync(archivo) && statSync(archivo).isDirectory()) archivo = join(archivo, "index.html");
+  if (!archivo.startsWith(RAIZ + sep) || !existsSync(archivo)) { res.writeHead(404); res.end("No existe"); return; }
+  res.writeHead(200, { "Content-Type": TIPOS[extname(archivo)] || "application/octet-stream", "Cache-Control": "no-cache" });
+  res.end(readFileSync(archivo));
+});
+await new Promise(listo => servidor.listen(0, "127.0.0.1", listo));
+const ORIGEN = "http://127.0.0.1:" + servidor.address().port;
+const APP = ORIGEN + BASE;
+
+// ---------- Utilidades ----------
+let fallos = 0, capturas = 0;
+async function ok(cond, mensaje, pagina) {
+  console.log((cond ? "✓ " : "✗ ") + mensaje);
+  if (cond) return;
+  fallos++;
+  if (pagina) {
+    mkdirSync(RESULTADOS, { recursive: true });
+    await pagina.screenshot({ path: join(RESULTADOS, String(++capturas).padStart(2, "0") + ".png") }).catch(() => {});
+  }
+}
+
+const navegador = await chromium.launch();
+
+// Un teléfono nuevo: la copia del catálogo ya guardada (como tras entrar una vez) y nada de internet
+async function abrir({ ruta = "", ancho = 390, alto = 844, oscuro = true } = {}) {
+  const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, isMobile: ancho < 700, hasTouch: ancho < 700,
+    colorScheme: oscuro ? "dark" : "light", locale: "es-MX", timezoneId: "America/Cancun" });
+  await ctx.route(url => !url.href.startsWith(ORIGEN), r => r.abort());    // Google, TMDB, fuentes: sin red
+  await ctx.addInitScript(filas => {
+    if (localStorage.getItem("__prueba")) return;
+    localStorage.setItem("__prueba", "1");
+    localStorage.setItem("catalogo_hoja_cache", JSON.stringify({ fecha: new Date().toISOString(), filas }));
+    localStorage.setItem("nombre_usuario", "Sam");          // sin la pregunta de bienvenida
+  }, DEMO.filas);
+  const pagina = await ctx.newPage();
+  const errores = [];
+  pagina.on("pageerror", e => errores.push(e.message));
+  await pagina.goto(APP + ruta, { waitUntil: "load" });
+  await pagina.waitForTimeout(600);
+  return { ctx, pagina, errores };
+}
+
+// Entra con los datos de ejemplo, sin Google ni Drive
+async function entrar(pagina) {
+  await pagina.evaluate(async marcasDemo => {
+    window.cargarMarcas = async () => { marcas = envolverMarcas(marcasDemo); };
+    syncTodo = async () => {};
+    await cargarDesdeCopia();
+  }, DEMO.marcas);
+  await pagina.waitForTimeout(800);
+}
+
+try {
+  // ===== 1. Arranque, catálogo, ficha, menú y módulos de la Fase 7 =====
+  {
+    const { ctx, pagina, errores } = await abrir();
+    await ok(await pagina.evaluate(() => window.__paquete) === HUELLA, "Carga el paquete de index.html (" + HUELLA + ")", pagina);
+    await ok(await pagina.evaluate(() => getComputedStyle(document.getElementById("login")).display !== "none"), "Muestra la pantalla de entrada", pagina);
+
+    await entrar(pagina);
+    const total = DEMO.filas.length - 1;
+    await ok(await pagina.evaluate(n => document.body.classList.contains("con-sesion") && Nucleo.datos.peliculas().length === n, total), "Entra y carga los " + total + " títulos de ejemplo", pagina);
+    await ok(await pagina.evaluate(() => { const s = document.getElementById("tuHoy"); return !!s && !s.hidden && s.textContent.trim().length > 0; }), "Inicio muestra «Tu hoy»", pagina);
+    await pagina.evaluate(() => cambiarPestana("catalogo"));
+    await pagina.waitForTimeout(500);
+    await ok(await pagina.evaluate(() => document.getElementById("lista").children.length > 0), "El catálogo muestra la lista", pagina);
+
+    await pagina.evaluate(() => abrirDetalle(Nucleo.datos.peliculas().find(p => p.titulo === "Coco")));
+    await pagina.waitForTimeout(900);
+    await ok(await pagina.evaluate(() => !!document.querySelector("#detalle .fc") && detalleActual && detalleActual.titulo === "Coco"), "Abre la ficha de «Coco»", pagina);
+    await pagina.evaluate(() => cerrarDetalle());
+    await pagina.waitForTimeout(400);
+
+    // El menú no se sale de la pantalla, ni con un texto largo en la línea de estado
+    await pagina.evaluate(() => setEstado("Hay novedades en la app: abre Yo → Novedades. Y un texto largo más para probar."));
+    await pagina.click("#toggleMas");
+    await pagina.waitForTimeout(900);
+    const menu = await pagina.evaluate(() => { const m = document.getElementById("panelAvanzados"); return { abierto: m.classList.contains("abierto"), ancho: m.scrollWidth, visible: m.clientWidth }; });
+    await ok(menu.abierto && menu.ancho <= menu.visible + 1, "El menú abre y cabe en la pantalla (" + menu.ancho + " de " + menu.visible + " px)", pagina);
+    await ok(await pagina.evaluate(() => !!document.getElementById("avisosTelOn")), "Ajustes tiene el interruptor «Avisos en el teléfono»", pagina);
+    await pagina.evaluate(() => cerrarPaneles());
+
+    // Agregar desde cualquier app (app-35) y la agenda de avisos (app-36)
+    const recibir = await pagina.evaluate(() => {
+      const d = Recibir.interpretar({ titulo: "Coco (2017) - IMDb", enlace: "https://www.imdb.com/title/tt2380307/" });
+      const c = Recibir.coincidencias(d)[0];
+      return d.titulo + "|" + d.anio + "|" + (c ? c.p.titulo + ":" + Math.round(c.puntos) : "");
+    });
+    await ok(recibir === "Coco|2017|Coco:100", "Lo compartido desde otra app se reconoce: " + recibir, pagina);
+    const agenda = await pagina.evaluate(() => {
+      const [y, m, d] = hoyLocalISO().split("-").map(Number);
+      const x = new Date(y, m - 1, d + 2);
+      const fecha = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+      cambiarEstado("Interestelar", { conAlguien: true, conQuien: "Sam", conFecha: fecha });
+      return AvisosTelefono.agenda().items.map(a => a.titulo);
+    });
+    await ok(agenda.includes("Mañana: «Interestelar» con Sam") && agenda.includes("Hoy: «Interestelar» con Sam"), "La agenda de avisos incluye el plan con alguien", pagina);
+
+    // Service worker: deja guardada la app para abrir sin conexión
+    const guardado = await pagina.evaluate(async huella => {
+      await navigator.serviceWorker.ready;
+      for (let i = 0; i < 40 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100));
+      const claves = await caches.keys();
+      const cache = claves.find(k => k.startsWith("catalogo-") && k !== "catalogo-avisos");
+      return !!cache && !!(await (await caches.open(cache)).match("./paquete.js?v=" + huella)) && !!(await caches.match("./index.html"));
+    }, HUELLA);
+    await ok(guardado, "El service worker guarda la app y su paquete", pagina);
+    await ok(!errores.length, "Sin errores en la página" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+
+    // ===== 2. Sin conexión: la app abre desde la copia guardada =====
+    await ctx.setOffline(true);
+    await pagina.reload({ waitUntil: "load" });
+    await pagina.waitForTimeout(1500);
+    await ok(await pagina.evaluate(() => window.__paquete) === HUELLA, "Sin conexión, la app abre con su paquete", pagina);
+    await ok(await pagina.evaluate(() => document.body.classList.contains("con-sesion") && Nucleo.datos.peliculas().length > 0), "Sin conexión, muestra el catálogo guardado", pagina);
+    await ok(!errores.length, "Sin errores sin conexión" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
+  // ===== 3. Llega algo compartido o un aviso antes de entrar =====
+  {
+    const { ctx, pagina, errores } = await abrir({ ruta: "?comp_titulo=" + encodeURIComponent("Roma (2018) - IMDb") });
+    const nota = await pagina.evaluate(() => (document.querySelector(".login-compartido") || {}).textContent || "");
+    await ok(/Roma/.test(nota) && !/comp_/.test(await pagina.evaluate(() => location.search)), "Compartir hacia la app: la entrada lo dice y limpia la dirección", pagina);
+    await entrar(pagina);
+    await pagina.waitForTimeout(1000);
+    await ok(await pagina.evaluate(() => { const h = document.getElementById("recibirHoja"); return !!h && !h.hidden; }), "Al entrar, se abre la hoja para agregarla", pagina);
+    await ok(!errores.length, "Sin errores al recibir" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+  {
+    const { ctx, pagina, errores } = await abrir({ ruta: "?aviso=ficha&ver=" + encodeURIComponent("Dune: Parte dos"), oscuro: false });
+    const nota = await pagina.evaluate(() => (document.querySelector(".login-aviso-tel") || {}).textContent || "");
+    await ok(/Dune: Parte dos/.test(nota) && !!(await pagina.evaluate(() => document.getElementById("avisoInstitucional"))), "Tocar un aviso con la app cerrada: la entrada lo dice", pagina);
+    await entrar(pagina);
+    await pagina.waitForTimeout(1200);
+    await ok(await pagina.evaluate(() => detalleActual && detalleActual.titulo === "Dune: Parte dos"), "Al entrar, abre la ficha del aviso", pagina);
+    await ok(!errores.length, "Sin errores al abrir un aviso" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
+  // ===== 4. Computadora =====
+  {
+    const { ctx, pagina, errores } = await abrir({ ancho: 1366, alto: 900 });
+    await entrar(pagina);
+    await ok(await pagina.evaluate(() => document.body.classList.contains("con-sesion")), "En computadora también arranca", pagina);
+    await ok(!errores.length, "Sin errores en computadora" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+} catch (e) {
+  fallos++;
+  console.log("✗ La prueba se detuvo: " + (e && e.message ? e.message.split("\n")[0] : e));
+} finally {
+  await navegador.close();
+  servidor.close();
+}
+
+console.log(fallos ? "\n" + fallos + " comprobación(es) fallaron." + (capturas ? " Capturas en pruebas/resultados/." : "") : "\nTodo en orden.");
+process.exit(fallos ? 1 : 0);

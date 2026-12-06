@@ -264,6 +264,62 @@ function elegirZona(v) {
 
 
 
+/* ---------- Acceso de Google (GSI): se descarga al terminar de cargar la página, no antes ---------- */
+const GSI_URL = "https://accounts.google.com/gsi/client";
+let cargaGoogle = null;
+let textoBotonLogin = "";
+function cargarGoogle() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if (!cargaGoogle) {
+    cargaGoogle = new Promise((listo, falla) => {
+      const s = document.createElement("script");
+      s.src = GSI_URL;
+      s.async = true;
+      s.onload = () => listo();
+      s.onerror = () => { cargaGoogle = null; s.remove(); falla(new Error("No se pudo descargar el acceso de Google")); };
+      document.head.appendChild(s);
+    });
+  }
+  return cargaGoogle;
+}
+
+function restaurarBotonLogin() {
+  const btn = $("btnLogin");
+  if (!btn) return;
+  btn.disabled = false;
+  if (textoBotonLogin) btn.textContent = textoBotonLogin;
+}
+
+// Crea el cliente de Google una sola vez; devuelve false si GSI todavía no llega
+function prepararClienteGoogle() {
+  if (tokenClient) return true;
+  if (!(window.google && google.accounts && google.accounts.oauth2)) return false;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    hosted_domain: DOMINIO_INSTITUCIONAL || undefined,
+    callback: async resp => {
+      if (!resp.access_token) { mostrarError("No se pudo iniciar sesión."); return; }
+      const token = resp.access_token;
+      $("btnLogin").textContent = "Verificando tu cuenta…";
+      if (!(await cuentaPermitida(token))) {
+        try { google.accounts.oauth2.revoke(token, () => {}); } catch (e) {}
+        accessToken = null;
+        mostrarError("Esta app es solo para cuentas institucionales" + (DOMINIO_INSTITUCIONAL ? " (@" + DOMINIO_INSTITUCIONAL + ")" : "") + ". Vuelve a intentar con tu correo institucional.");
+        return;
+      }
+      accessToken = token;
+      iniciarApp();
+    },
+    // Si la persona cierra la ventana de Google o el navegador la bloquea, el botón vuelve a funcionar
+    error_callback: err => {
+      restaurarBotonLogin();
+      if (err && err.type === "popup_failed_to_open") $("error").textContent = "El navegador bloqueó la ventana de Google. Toca el botón otra vez.";
+    }
+  });
+  return true;
+}
+
 async function iniciarApp() {
   await cargarMarcas();
   await cargarHoja();
@@ -316,29 +372,29 @@ window.addEventListener("load", () => {
     $("avisoInstitucional").textContent = "Usa tu correo @" + DOMINIO_INSTITUCIONAL + ". Las cuentas personales no tienen acceso.";
   }
 
-  tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: SCOPES,
-    hosted_domain: DOMINIO_INSTITUCIONAL || undefined,
-    callback: async resp => {
-      if (!resp.access_token) { mostrarError("No se pudo iniciar sesión."); return; }
-      const token = resp.access_token;
-      $("btnLogin").textContent = "Verificando tu cuenta…";
-      if (!(await cuentaPermitida(token))) {
-        try { google.accounts.oauth2.revoke(token, () => {}); } catch (e) {}
-        accessToken = null;
-        mostrarError("Esta app es solo para cuentas institucionales" + (DOMINIO_INSTITUCIONAL ? " (@" + DOMINIO_INSTITUCIONAL + ")" : "") + ". Vuelve a intentar con tu correo institucional.");
-        return;
-      }
-      accessToken = token;
-      iniciarApp();
-    }
-  });
+  // El acceso de Google (GSI) se descarga cuando la página ya cargó: no compite con el primer dibujo
+  textoBotonLogin = $("btnLogin").textContent;
+  cargarGoogle().then(prepararClienteGoogle, () => {});
 
   $("btnLogin").addEventListener("click", () => {
-    $("btnLogin").disabled = true;
-    $("btnLogin").textContent = "Cargando películas...";
-    tokenClient.requestAccessToken();
+    const btn = $("btnLogin");
+    btn.disabled = true;
+    $("error").textContent = "";
+    if (prepararClienteGoogle()) {
+      btn.textContent = "Cargando películas...";
+      tokenClient.requestAccessToken();
+      return;
+    }
+    // Si tocan antes de que llegue, espera a que termine de descargarse
+    btn.textContent = "Conectando con Google…";
+    cargarGoogle().then(() => {
+      if (!prepararClienteGoogle()) throw new Error("Sin acceso de Google");
+      btn.textContent = "Cargando películas...";
+      tokenClient.requestAccessToken();
+    }).catch(() => {
+      restaurarBotonLogin();
+      $("error").textContent = "No pude conectar con Google. Revisa tu conexión e inténtalo de nuevo.";
+    });
   });
 
   $("toggleAvanzados").addEventListener("click", () => {

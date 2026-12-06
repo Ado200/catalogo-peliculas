@@ -7,15 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="estilos.css">
-<link rel="stylesheet" href="estilos-vitrina.css">
-<link rel="stylesheet" href="estilos-ficha.css">
-<link rel="stylesheet" href="estilos-tu-hoy.css">
-<link rel="stylesheet" href="estilos-oraculo.css">
-<link rel="stylesheet" href="estilos-cerebro.css">
-<link rel="stylesheet" href="estilos-funcion.css">
-<link rel="stylesheet" href="estilos-escritorio.css">
-<link rel="stylesheet" href="estilos-memoria.css">
+<link rel="stylesheet" href="paquete.css?v=c22764888e">
 <title>Mi catálogo de películas</title>
 <link rel="manifest" href="manifest.json">
 <meta name="description" content="Tu catálogo personal de películas y series: lo que viste, lo que quieres ver y qué ver esta noche, con sugerencias a tu medida.">
@@ -26,17 +18,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link rel="dns-prefetch" href="https://www.youtube-nocookie.com">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
-
-
-
-
-
-
-
-
-
+<!-- El acceso de Google y las gráficas se descargan después, cuando hacen falta (app-04g y app-00a) -->
 </head>
 <body class="sin-transicion">
 <div id="bannerSinConexion" class="banner-offline" hidden></div>
@@ -192,6 +174,7 @@
     <div class="grupo-menu">
       <span class="grupo-titulo">Planear y recordar</span>
       <button id="clasificar" class="pildora destacado">⚡ Clasificar</button>
+      <button id="agregarTitulo" class="pildora">➕ Agregar película o serie</button>
       <button id="estadisticas" class="pildora">📊 Estadísticas</button>
       <button id="diario" class="pildora">📔 Diario de cine</button>
       <button id="pasaporteBtn" class="pildora">🎟 Pasaporte de cine</button>
@@ -215,6 +198,8 @@
       <label class="ajuste-switch"><input type="checkbox" id="temaPeliOn"> Tema de la película: la app toma el color del póster de lo que vas a ver</label>
       <label class="ajuste-switch"><input type="checkbox" id="fichaAmbienteOn"> Tráiler de ambiente en la portada de la ficha (sin sonido; no se carga con el ahorro de datos)</label>
       <label class="ajuste-switch"><input type="checkbox" id="claquetaOn"> Sonido de claqueta al marcar una película como vista</label>
+      <label class="ajuste-switch"><input type="checkbox" id="avisosTelOn" aria-describedby="avisosTelNota"> Avisos en el teléfono: planes con alguien, estrenos y tu racha de trivia, aunque la app esté cerrada</label>
+      <p id="avisosTelNota" class="ajuste-nota" aria-live="polite"></p>
       <div class="campo"><label for="textoTam">Tamaño del texto (contenido principal)</label>
         <select id="textoTam"><option value="normal">Normal</option><option value="grande">Grande</option><option value="muy-grande">Muy grande</option></select></div>
       <button id="guardarPaletas" class="pildora">🎨 Guardar paletas</button>
@@ -593,81 +578,6 @@
 
 
 
-<script src="app-00-nucleo.js" defer></script>
-<script src="app-00a-utilidades.js" defer></script>
-<script src="app-00b-migraciones.js" defer></script>
-<script src="app-01-inicio-y-sugerencias.js" defer></script>
-<script src="app-01c-inicio-secciones.js" defer></script>
-<script src="app-01b-sagas-actores.js" defer></script>
-<script src="app-02f-etiquetas.js" defer></script>
-<script src="app-02h-listeners-pliegues.js" defer></script>
-<script src="app-02g-fechas.js" defer></script>
-<script src="app-02a-estadisticas.js" defer></script>
-<script src="app-02b-recomendaciones.js" defer></script>
-<script src="app-02c-paleta-poster.js" defer></script>
-<script src="app-02d-marcas-drive.js" defer></script>
-<script src="app-02e-respaldo-marcas.js" defer></script>
-<script src="app-03a-tema.js" defer></script>
-<script src="app-03b-busqueda.js" defer></script>
-<script src="app-03d-pintado-principal.js" defer></script>
-<script src="app-03e-cine-destacados.js" defer></script>
-<script src="app-03c-avisos-descartadas.js" defer></script>
-<script src="app-04a-curiosidades.js" defer></script>
-<script src="app-04b-clasificador.js" defer></script>
-<script src="app-04c-carga.js" defer></script>
-<script src="app-04g-navegacion-arranque.js" defer></script>
-<script src="app-04f-bloques-app04.js" defer></script>
-<script src="app-05a-descubrimiento.js" defer></script>
-<script src="app-05b-explorar-hoy.js" defer></script>
-<script src="app-05c-deshacer.js" defer></script>
-<script src="app-05d-atajos.js" defer></script>
-<script src="app-05e-herramientas.js" defer></script>
-<script src="app-05g-sincronizacion.js" defer></script>
-<script src="app-06a-guia.js" defer></script>
-<script src="app-06b-asistente.js" defer></script>
-<script src="app-06c-navegacion-yo.js" defer></script>
-<script src="app-06d-reglas.js" defer></script>
-<script src="app-06e-calendario-ics.js" defer></script>
-<script src="app-06f-calendario-google.js" defer></script>
-<script src="app-06g-atajos-enlaces.js" defer></script>
-<script src="app-06h-importar-historial.js" defer></script>
-<script src="app-06i-compartir.js" defer></script>
-<script src="app-06j-novedades.js" defer></script>
-<script src="app-06k-diagnostico-completo.js" defer></script>
-<script src="app-07a-adornos.js" defer></script>
-<script src="app-07-saludo-y-bloques.js" defer></script>
-<script src="app-07b-saludo.js" defer></script>
-<script src="app-08b-instalable.js" defer></script>
-<script src="app-08c-modelo-local.js" defer></script>
-<script src="app-08d-descarga-modelo.js" defer></script>
-<script src="app-08-automatico-y-pwa.js" defer></script>
-<script src="app-09a-ficha-series.js" defer></script>
-<script src="app-09b-curiosidad-boton.js" defer></script>
-<script src="app-09-automatizacion-y-curiosidad.js" defer></script>
-<script src="app-10-fases-y-diagnostico.js" defer></script>
-<script src="app-11-hoy.js" defer></script>
-<script src="app-12-ajustes.js" defer></script>
-<script src="app-13-resumen.js" defer></script>
-<script src="app-14-calendario.js" defer></script>
-<script src="app-15-accesibilidad.js" defer></script>
-<script src="app-16-mis-listas.js" defer></script>
-<script src="app-17-filtros-visuales.js" defer></script>
-<script src="app-18-estela-mini.js" defer></script>
-<script src="app-20-vitrina-color.js" defer></script>
-<script src="app-21-hero.js" defer></script>
-<script src="app-22-catalogo-pildoras.js" defer></script>
-<script src="app-23-inicio-inteligente.js" defer></script>
-<script src="app-24-neon.js" defer></script>
-<script src="app-25-estela-voz.js" defer></script>
-<script src="app-26-ficha-cine.js" defer></script>
-<script src="app-27-tu-hoy.js" defer></script>
-<script src="app-28-oraculo.js" defer></script>
-<script src="app-29-cerebro.js" defer></script>
-<script src="app-30-adn-critica.js" defer></script>
-<script src="app-31-funcion.js" defer></script>
-<script src="app-32-escritorio.js" defer></script>
-<script src="app-33-memoria.js" defer></script>
-<script src="app-34-juegos.js" defer></script>
-<script src="app-19-pantalla-genero.js" defer></script>
+<script src="paquete.js?v=d9de472373" defer></script>
 </body>
 </html>

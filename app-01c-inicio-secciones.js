@@ -532,14 +532,20 @@ function topConteo(items, n) {
 function renderMapaGustos() {
   const sec = $("mapaGustos");
   destruirMapa();
-  if (!Nucleo.datos.peliculas().length || pestana !== "vistas") {
+  // Se dibuja dentro de Estadísticas › Gustos (app-13), desde cualquier pestaña
+  if (!Nucleo.datos.peliculas().length) {
     sec.style.display = "none";
     return;
   }
   const favoritas = Nucleo.datos.peliculas().filter(p => estadoDe(p).estrellas >= 4);
-  if (favoritas.length < 2 || typeof Chart === "undefined") {
+  if (favoritas.length < 2) {
     sec.style.display = "none";
     return;
+  }
+  if (typeof Chart === "undefined") {
+    // Chart.js aún no se descarga: devuelve la espera para que quien llamó vuelva a pintar (app-13)
+    sec.style.display = "none";
+    return cargarChart();
   }
   const generos = topConteo(favoritas.flatMap(generosDe), 6);
   const directores = topConteo(favoritas.flatMap(directoresDe), 5);

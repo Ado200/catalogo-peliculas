@@ -317,12 +317,13 @@
     // Próximos estrenos en cines que están en tus pendientes
     const cines = typeof proximosCines !== "undefined" && Array.isArray(proximosCines) ? proximosCines : [];
     const pendientes = P().filter(p => estadoDe(p).pendiente && !estadoDe(p).vista);
-    cines.filter(r => r[1] >= hoy).slice(0, 12).forEach(r => {
-      const p = pendientes.find(x => norm(x.titulo) === norm(r[0]));
+    // Cada estreno es { titulo, fecha, … } (app-03e lee la pestaña «proximos» de la hoja)
+    cines.filter(r => r && r.fecha >= hoy).slice(0, 12).forEach(r => {
+      const p = pendientes.find(x => norm(x.titulo) === norm(r.titulo));
       if (!p) return;
       out.push({
-        id: "cine:" + p.titulo, tipo: "estreno", prioridad: 50, hasta: r[1],
-        html: "<b>En cines " + esc(fechaRelativa(r[1])) + "</b> · «" + esc(p.titulo) + "» está en tus pendientes",
+        id: "cine:" + p.titulo, tipo: "estreno", prioridad: 50, hasta: r.fecha,
+        html: "<b>En cines " + esc(fechaRelativa(r.fecha)) + "</b> · «" + esc(p.titulo) + "» está en tus pendientes",
         accion: "Ver", titulo: p.titulo
       });
     });

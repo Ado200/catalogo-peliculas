@@ -1,5 +1,6 @@
-// Versión de la caché: súbela (catalogo-v3, v4…) cuando cambies index.html, iconos o estilos.
-// Los archivos .js y .css se piden primero a la red, así que sus cambios llegan sin subir la versión.
+// Versión de la caché: la cambia sola el flujo «Versionar la app automáticamente» en cada cambio a main.
+// El código y los estilos viajan en paquete.js y paquete.css con una huella (?v=…) que cambia con su contenido
+// (la escribe herramientas/empaquetar.mjs): se abren al instante desde la copia guardada, y lo nuevo llega con otra huella.
 const VERSION = "catalogo-20261206022847";
 const SHELL = [
   "./",
@@ -9,97 +10,31 @@ const SHELL = [
   "./icon-512.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./estilos.css",
-  "./estilos-vitrina.css",
-  "./estilos-ficha.css",
-  "./estilos-tu-hoy.css",
-  "./estilos-oraculo.css",
-  "./estilos-cerebro.css",
-  "./estilos-funcion.css",
-  "./estilos-escritorio.css",
-  "./estilos-memoria.css",
-  "./app-00-nucleo.js",
-  "./app-00a-utilidades.js",
-  "./app-00b-migraciones.js",
-  "./app-01-inicio-y-sugerencias.js",
-  "./app-01c-inicio-secciones.js",
-  "./app-01b-sagas-actores.js",
-  "./app-02f-etiquetas.js",
-  "./app-02h-listeners-pliegues.js",
-  "./app-02g-fechas.js",
-  "./app-02a-estadisticas.js",
-  "./app-02b-recomendaciones.js",
-  "./app-02c-paleta-poster.js",
-  "./app-02d-marcas-drive.js",
-  "./app-02e-respaldo-marcas.js",
-  "./app-03a-tema.js",
-  "./app-03b-busqueda.js",
-  "./app-03d-pintado-principal.js",
-  "./app-03e-cine-destacados.js",
-  "./app-03c-avisos-descartadas.js",
-  "./app-04a-curiosidades.js",
-  "./app-04b-clasificador.js",
-  "./app-04c-carga.js",
-  "./app-04g-navegacion-arranque.js",
-  "./app-04f-bloques-app04.js",
-  "./app-05a-descubrimiento.js",
-  "./app-05b-explorar-hoy.js",
-  "./app-05c-deshacer.js",
-  "./app-05d-atajos.js",
-  "./app-05e-herramientas.js",
-  "./app-05g-sincronizacion.js",
-  "./app-06a-guia.js",
-  "./app-06b-asistente.js",
-  "./app-06c-navegacion-yo.js",
-  "./app-06d-reglas.js",
-  "./app-06e-calendario-ics.js",
-  "./app-06f-calendario-google.js",
-  "./app-06g-atajos-enlaces.js",
-  "./app-06h-importar-historial.js",
-  "./app-06i-compartir.js",
-  "./app-06j-novedades.js",
-  "./app-06k-diagnostico-completo.js",
-  "./app-07a-adornos.js",
-  "./app-07-saludo-y-bloques.js",
-  "./app-07b-saludo.js",
-  "./app-08b-instalable.js",
-  "./app-08c-modelo-local.js",
-  "./app-08d-descarga-modelo.js",
-  "./app-08-automatico-y-pwa.js",
-  "./app-09a-ficha-series.js",
-  "./app-09b-curiosidad-boton.js",
-  "./app-09-automatizacion-y-curiosidad.js",
-  "./app-10-fases-y-diagnostico.js",
-  "./app-11-hoy.js",
-  "./app-12-ajustes.js",
-  "./app-13-resumen.js",
-  "./app-14-calendario.js",
-  "./app-15-accesibilidad.js",
-  "./app-16-mis-listas.js",
-  "./app-17-filtros-visuales.js",
-  "./app-18-estela-mini.js",
-  "./app-20-vitrina-color.js",
-  "./app-21-hero.js",
-  "./app-22-catalogo-pildoras.js",
-  "./app-23-inicio-inteligente.js",
-  "./app-24-neon.js",
-  "./app-25-estela-voz.js",
-  "./app-26-ficha-cine.js",
-  "./app-27-tu-hoy.js",
-  "./app-28-oraculo.js",
-  "./app-29-cerebro.js",
-  "./app-30-adn-critica.js",
-  "./app-31-funcion.js",
-  "./app-32-escritorio.js",
-  "./app-33-memoria.js", "./app-34-juegos.js",
-  "./app-19-pantalla-genero.js"
+  "./paquete.css?v=c22764888e",
+  "./paquete.js?v=d9de472373"
 ];
+
+// Archivos con huella (?v=…): su contenido nunca cambia, así que la copia guardada siempre sirve
+const VERSIONADO = /[?&]v=/;
 
 // Estas direcciones SIEMPRE van a la red y nunca se guardan: datos, APIs, IA e imágenes externas.
 const SOLO_RED = /googleapis\.com|gstatic\.com|themoviedb\.org|youtube\.com|ytimg\.com|generativelanguage|script\.google|accounts\.google|esm\.sh|cdnjs\.cloudflare\.com|google\.com/;
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)));
+  e.waitUntil((async () => {
+    // Primero se descarga todo y luego se guarda: si algo falla, la copia anterior queda intacta
+    const piezas = await Promise.all(SHELL.map(async u => {
+      if (VERSIONADO.test(u)) {
+        const guardada = await caches.match(u);       // misma huella = mismo contenido: no se vuelve a bajar
+        if (guardada) return [u, guardada];
+      }
+      const r = await fetch(new Request(u, { cache: "reload" }));   // sin copias viejas del navegador
+      if (!r.ok) throw new Error("No se pudo guardar " + u);
+      return [u, r];
+    }));
+    const cache = await caches.open(VERSION);
+    await Promise.all(piezas.map(([u, r]) => cache.put(u, r)));
+  })());
   // No se activa sola: la persona decide cuándo actualizar desde el aviso de la app
 });
 
@@ -110,7 +45,7 @@ self.addEventListener("message", e => {
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     const claves = await caches.keys();
-    await Promise.all(claves.filter(k => k !== VERSION && k !== IMAGENES).map(k => caches.delete(k)));
+    await Promise.all(claves.filter(k => k !== VERSION && k !== IMAGENES && k !== AVISOS).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -151,24 +86,32 @@ self.addEventListener("fetch", e => {
   const raiz = new URL(self.registration.scope).pathname;
   if (req.mode === "navigate" && url.pathname !== raiz && url.pathname !== raiz + "index.html") return;
 
-  // Páginas: primero la red (para recibir cambios); sin conexión, la copia guardada
+  // La app: responde de inmediato con la copia guardada y la actualiza en segundo plano.
+  // Así abrir o recargar (por ejemplo, al tocar Actualizar) no espera a la red.
   if (req.mode === "navigate") {
-    // Responde de inmediato con la copia guardada y actualiza en segundo plano.
-    // Así recargar (por ejemplo, al tocar Actualizar) no espera a la red.
     e.respondWith((async () => {
       const cache = await caches.open(VERSION);
       const cached = await cache.match("./index.html");
-      const red = fetch(req).then(r => {
-        if (r.ok) cache.put("./index.html", r.clone());
-        return r;
-      }).catch(() => null);
+      const red = paginaNueva(req, cache);
       if (cached) { e.waitUntil(red); return cached; }
-      return (await red) || caches.match("./index.html");
+      return (await red) || (await caches.match("./index.html")) || Response.error();
     })());
     return;
   }
 
-  // Código y estilos: primero la red (para no ejecutar una versión vieja); sin conexión, la copia guardada
+  // Paquete y bibliotecas con huella (?v=…): primero la copia guardada, al instante y sin conexión
+  if (VERSIONADO.test(url.search)) {
+    e.respondWith((async () => {
+      const hit = await caches.match(req);
+      if (hit) return hit;
+      const r = await fetch(req);
+      if (r.ok) { const copia = r.clone(); caches.open(VERSION).then(c => c.put(req, copia)); }
+      return r;
+    })());
+    return;
+  }
+
+  // Otro código y estilos sin huella: primero la red; sin conexión, la copia guardada
   if (/\.(js|css)$/.test(url.pathname)) {
     e.respondWith(
       fetch(req).then(r => {
@@ -190,3 +133,114 @@ self.addEventListener("fetch", e => {
     }))
   );
 });
+
+// Trae la app de la red y la guarda solo cuando sus archivos con huella ya están guardados:
+// así la copia nunca queda a medias (página nueva con un paquete que falta sin conexión).
+async function paginaNueva(req, cache) {
+  let r;
+  try { r = await fetch(req); } catch (err) { return null; }
+  if (!r.ok) return r;
+  try {
+    const html = await r.clone().text();
+    const piezas = [...html.matchAll(/(?:src|href)="([^"]*[?&]v=[^"]*)"/g)]
+      .map(m => new URL(m[1], r.url || req.url))
+      .filter(u => u.origin === self.location.origin)
+      .map(u => u.href);
+    for (const u of piezas) {
+      if (await caches.match(u)) continue;
+      const p = await fetch(u);
+      if (!p.ok) return r;
+      await cache.put(u, p);
+    }
+    await cache.put("./index.html", r.clone());
+  } catch (err) { /* conexión cortada a medias: la copia guardada sigue como estaba */ }
+  return r;
+}
+
+/* ---------- Avisos en el teléfono (app-36), sin servidor ----------
+   Con el ajuste encendido, la app guarda en la caché «catalogo-avisos» una agenda con los avisos de los
+   próximos días. Cuando el navegador despierta al service worker (periodicsync: Chrome o Edge con la app
+   instalada, más o menos una vez al día), se muestra un solo aviso con lo de hoy, y nunca dos veces. */
+const AVISOS = "catalogo-avisos";
+const AGENDA = "./avisos/agenda.json";
+const MOSTRADOS = "./avisos/mostrados.json";
+
+self.addEventListener("periodicsync", e => {
+  if (e.tag === "avisos-del-dia") e.waitUntil(avisarHoy());
+});
+
+const diaLocal = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+async function leerGuardado(cache, url, defecto) {
+  const r = await cache.match(url);
+  if (!r) return defecto;
+  try { return await r.json(); } catch (err) { return defecto; }
+}
+
+async function avisarHoy(ahora = new Date()) {
+  if (self.Notification && Notification.permission !== "granted") return [];
+  if (!(await caches.has(AVISOS))) return [];               // ajuste apagado
+  const cache = await caches.open(AVISOS);
+  const agenda = await leerGuardado(cache, AGENDA, null);
+  if (!agenda || !Array.isArray(agenda.items)) return [];
+  const hoy = diaLocal(ahora);
+  const semana = diaLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 7));
+  const mostrados = await leerGuardado(cache, MOSTRADOS, {});
+  Object.keys(mostrados).forEach(k => { if (!(mostrados[k] >= semana)) delete mostrados[k]; });
+  const nuevos = agenda.items
+    .filter(a => a && a.dia === hoy && a.titulo && !mostrados[a.id + "|" + a.dia])
+    .sort((a, b) => (b.prioridad || 0) - (a.prioridad || 0));
+  if (!nuevos.length) return [];
+  const uno = nuevos.length === 1 ? nuevos[0] : null;
+  const lineas = nuevos.slice(0, 4).map(a => a.titulo);
+  if (nuevos.length > 4) lineas.push("y " + (nuevos.length - 4) + " más");
+  const hora = ahora.getHours();
+  await self.registration.showNotification(uno ? uno.titulo : "Hoy en tu catálogo", {
+    body: uno ? (uno.cuerpo || "") : lineas.join("\n"),
+    icon: "./icon-192.png",
+    badge: "./badge-96.png",
+    tag: "catalogo-hoy",                 // el aviso de hoy reemplaza al de ayer
+    renotify: true,
+    silent: hora < 8 || hora >= 22,      // de noche llega sin sonido
+    lang: "es-MX",
+    data: uno ? { accion: uno.accion || "inicio", ver: uno.ver || "" } : { accion: "inicio" }
+  });
+  nuevos.forEach(a => { mostrados[a.id + "|" + a.dia] = a.dia; });
+  await cache.put(MOSTRADOS, new Response(JSON.stringify(mostrados), { headers: { "Content-Type": "application/json" } }));
+  return nuevos.map(a => a.id);
+}
+
+// Para cuando haya un servidor de avisos: muestra lo que mande, con el mismo formato que la agenda
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { cuerpo: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || "Mi catálogo", {
+    body: d.cuerpo || "",
+    icon: "./icon-192.png",
+    badge: "./badge-96.png",
+    tag: d.etiqueta || "catalogo-push",
+    lang: "es-MX",
+    data: { accion: d.accion || "inicio", ver: d.ver || "" }
+  }));
+});
+
+// Tocar un aviso: si la app está abierta, se trae al frente y se le dice qué abrir; si no, se abre
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(abrirAviso(e.notification.data || {}));
+});
+
+async function abrirAviso(d) {
+  const raiz = new URL(self.registration.scope).pathname;
+  const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const app = ventanas.find(c => { const p = new URL(c.url).pathname; return p === raiz || p === raiz + "index.html"; });
+  if (app) {
+    try { await app.focus(); } catch (err) { /* el navegador no siempre deja traerla al frente */ }
+    app.postMessage({ tipo: "aviso", accion: d.accion || "inicio", ver: d.ver || "" });
+    return app;
+  }
+  const url = new URL(self.registration.scope);
+  if (d.accion && d.accion !== "inicio") url.searchParams.set("aviso", d.accion);
+  if (d.ver) url.searchParams.set("ver", d.ver);
+  return self.clients.openWindow(url.href);
+}

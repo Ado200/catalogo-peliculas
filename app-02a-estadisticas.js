@@ -30,7 +30,12 @@ function destruirGraficas() {
 
 function renderGraficas() {
   if (typeof Chart === "undefined") {
-    $("graficas").innerHTML = '<p class="stats-vacio">No pude cargar las gráficas. Revisa tu conexión.</p>';
+    // Chart.js llega aparte (cargarChart, en app-00a): mientras tanto, un aviso en su lugar
+    $("graficas").innerHTML = '<p class="stats-vacio">Cargando gráficas…</p>';
+    cargarChart().then(renderGraficas, () => {
+      const caja = $("graficas");
+      if (caja) caja.innerHTML = '<p class="stats-vacio">No pude cargar las gráficas. Revisa tu conexión.</p>';
+    });
     return;
   }
   destruirGraficas();
