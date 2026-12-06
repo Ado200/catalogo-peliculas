@@ -4,6 +4,13 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "ver-pelicula", titulo: "«Ver película» ahora sí pone la película", items: [
+      "Un solo botón, «Ver película», igual en la ficha, en Tu Hoy y en el Oráculo: abre la sala con tu película puesta y te dice a qué hora termina.",
+      "Toca «×» para volver a la app: la película sigue en una barra abajo. Tócala para regresar donde ibas.",
+      "Pantalla completa arriba, o pon el celular de lado. Si la página trae un menú a la izquierda, «Recortar orilla» lo esconde; si no se ve, «Abrir aparte».",
+      "Al terminar, «Terminé» la marca como vista. Si la estabas volviendo a ver, guarda la fecha en tu diario.",
+      "Ya no están «Empezar función» ni «Modo cine»: el tráiler sigue en su sección de la ficha."
+    ] },
     { id: "fase-4-datos", titulo: "Tus series al día y lo que te falta de tus actores", items: [
       "Series (📺): cada una dice cuándo sale su próximo capítulo o su temporada nueva, y lo que aún no sale ya no cuenta como pendiente.",
       "«Sigues viendo»: arriba van las series que estás viendo, con lo nuevo de cada una. El día que sale un capítulo o una temporada te avisa en Inicio y en tu teléfono. Si no quieres avisos de una serie, apaga «Avísame de capítulos nuevos» en su ficha.",

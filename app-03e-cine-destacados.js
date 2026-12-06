@@ -336,10 +336,14 @@ function revisarSalud() {
 /* ---------- Aviso de estancadas y pestaña Descartadas: se movieron a app-03c-avisos-descartadas.js ---------- */
 
 /* ---------- Pintado principal: las funciones se movieron a app-03d-pintado-principal.js; el listener queda aquí ---------- */
+// «Ver película»: con enlace, la sala de la función (app-31) empieza la función y pone la película.
+// Sin enlace (data-modo="trailer"), el tráiler en el reproductor flotante.
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#btnVerPelicula");
   if (!b) return;
-  abrirVerPelicula(b.dataset.titulo, b.dataset.es, b.dataset.en, b.dataset.link);
+  const p = b.dataset.modo === "trailer" ? null : Nucleo.datos.peliculas().find(x => x.titulo === b.dataset.titulo);
+  if (p && window.ModoFuncion && ModoFuncion.puedeVer(p)) { ModoFuncion.ver(p); return; }
+  abrirVerPelicula(b.dataset.titulo, b.dataset.es, b.dataset.en, b.dataset.modo === "trailer" ? "" : b.dataset.link);
 });
 
 function datosCompartir(p) {

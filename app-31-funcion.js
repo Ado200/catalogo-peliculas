@@ -1,8 +1,11 @@
-/* ===== Fase 2 · Módulo «funcion»: Modo Función y tema de la película =====
-   - Modo Función: al tocar «Empezar», la pantalla se oscurece y muestra «Función de las 9:40 p. m. ·
-     termina a las 11:47 p. m.», con la luz del póster alrededor. La función queda guardada: Inicio
-     muestra «En función» y, cuando termina, pregunta si la terminaste. Al marcarla como vista,
-     Estela crítica (app-30) pregunta qué te pareció.
+/* ===== Fase 2 · Módulo «funcion»: Modo Función (la sala) y tema de la película =====
+   - «Ver película» (en la ficha, el Oráculo, Tu Hoy o Estela) abre la sala: la pantalla se oscurece,
+     la película se pone ahí mismo (columna «link» de la hoja) con la luz del póster alrededor, y abajo
+     «Función de las 9:40 p. m. · termina a las 11:47 p. m.» con su avance. La función queda guardada:
+     Inicio muestra «En función» y, cuando termina, pregunta si la terminaste. Al marcarla como vista,
+     Estela crítica (app-30) pregunta qué te pareció. Si ya la habías visto, se guarda la nueva fecha.
+   - Con «×» la sala se vuelve una barra abajo y la película sigue sonando mientras usas la app.
+   - Sin enlace en la hoja, la sala muestra el póster y un solo botón: «Dónde verla».
    - Tema de la película: la app toma el color del póster de lo que vas a ver (la función en curso o
      la propuesta de Tu Hoy): un brillo suave arriba y el color de la pestaña activa. Se apaga en Ajustes.
    Estilos en estilos-funcion.css. ===== */
@@ -39,6 +42,32 @@
     const pr = s ? seriesApi.progreso(s) : null;
     return pr && pr.siguiente ? { temporada: pr.siguiente.temporada, episodio: pr.siguiente.episodio, titulo: pr.siguiente.titulo || "" } : null;
   };
+  const hoyIso = () => (typeof hoyLocalISO === "function" ? hoyLocalISO() : new Date().toISOString().slice(0, 10));
+  // El enlace para verla aquí mismo (columna «link»), el mismo que usaba el reproductor flotante
+  const urlDe = p => (p && typeof urlReproducible === "function" ? urlReproducible(p.link) : "");
+  const esYoutube = u => /youtube\.com\/embed/.test(u);
+  // El nombre del botón que abre la sala, igual en toda la app: «Ver película» si hay enlace, «Seguir» en una
+  // serie que vas viendo y «Empezar» si no hay enlace (la función corre y la sala dice dónde verla)
+  const etiqueta = (p, seguir) => seguir ? "Seguir" : urlDe(p) ? (serie(p) ? "Ver episodio" : "Ver película") : "Empezar";
+  // Sin enlace: la página de TMDB con sus plataformas (columna donde_ver_link) o la búsqueda en JustWatch
+  function dondeVer(p) {
+    const lista = String(p.donde_ver || p.plataformas || "").split(/[;,]/).map(x => x.trim()).filter(Boolean).slice(0, 3);
+    const enlace = String(p.donde_ver_link || "").trim();
+    return {
+      url: /^https:\/\//.test(enlace) ? enlace : "https://www.justwatch.com/mx/buscar?q=" + encodeURIComponent(p.titulo),
+      texto: lista.length ? "Está en " + (lista.length === 1 ? lista[0] : lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1]) + "." : ""
+    };
+  }
+  const svg = (d, tam, grueso) => '<svg viewBox="0 0 24 24" width="' + (tam || 18) + '" height="' + (tam || 18) + '" fill="none" stroke="currentColor" stroke-width="' + (grueso || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const ICONOS = {
+    play: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
+    listo: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18, 2.4),
+    cerrar: svg('<path d="M6 6l12 12M18 6L6 18"/>', 22),
+    externo: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 16),
+    completa: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 20),
+    recorte: svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>', 16),
+    agrandar: svg('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', 20)
+  };
 
   /* ---------- Colores del póster ---------- */
   const NEUTRA = [[118, 128, 150], [86, 96, 118], [46, 52, 66]];
@@ -67,18 +96,32 @@
   }
   const enCurso = f => !!f && Date.now() < f.fin;
 
+  // Empieza la función y pone la película. Si esa misma película ya está en función, solo se vuelve a la sala.
   function empezar(p, op) {
     op = op || {};
-    const ep = op.ep || (serie(p) ? siguienteEp(p) : null);
-    const min = op.min || minutosDe(p) || (serie(p) ? 45 : 110);
-    const ahora = new Date();
-    ahora.setSeconds(0, 0);
-    const f = { titulo: p.titulo, inicio: ahora.getTime(), fin: ahora.getTime() + min * 60000, min: min, ep: ep };
-    guardar(CLAVE, f);
+    let f = actual();
+    if (!(f && enCurso(f) && f.titulo === p.titulo && !op.ep)) {
+      const ep = op.ep || (serie(p) ? siguienteEp(p) : null);
+      const min = op.min || minutosDe(p) || (serie(p) ? 45 : 110);
+      const ahora = new Date();
+      ahora.setSeconds(0, 0);
+      f = { titulo: p.titulo, inicio: ahora.getTime(), fin: ahora.getTime() + min * 60000, min: min, ep: ep };
+      if (!ep && !serie(p) && typeof estadoDe === "function" && estadoDe(p).vista) f.otraVez = true;
+      guardar(CLAVE, f);
+    }
     terminada = null;
     pintarTarjeta();
     temaPeli();
+    if (op.pelicula !== false) ponerPelicula(p);
     abrirPantalla();
+  }
+
+  // «Ver película» desde la ficha o Estela: se cierra la ficha y empieza la función con la película
+  function ver(p, op) {
+    const modal = document.getElementById("modal");
+    const abierta = modal && modal.classList.contains("abierto");
+    if (abierta && typeof cerrarDetalle === "function") cerrarDetalle();
+    setTimeout(() => empezar(p, op), abierta ? 240 : 0);
   }
 
   // Termina la función: marca la película (o el episodio) como vista.
@@ -92,14 +135,23 @@
       const caps = Object.assign({}, (M()[p.titulo] || {}).capitulos || {});
       caps[f.ep.temporada + "x" + f.ep.episodio] = true;
       cambiarEstado(p.titulo, { capitulos: caps });
+    } else if (estadoDe(p).vista) {
+      // Ya estaba vista: la volviste a ver. Se guarda la fecha de hoy en su historial (una vez por día).
+      const m = M()[p.titulo] || {}, hoy = hoyIso();
+      const h = Array.isArray(m.historial) ? m.historial : [];
+      if (!h.some(e => e && e.a === "vista" && String(e.f).slice(0, 10) === hoy)) {
+        Nucleo.datos.marcas()[p.titulo] = Object.assign({}, m, { historial: h.concat({ f: hoy, a: "vista" }).slice(-30) });
+        if (typeof programarGuardado === "function") programarGuardado();
+      }
     } else {
       cambiarEstado(p.titulo, { vista: true, pendiente: false });
     }
     if (typeof refrescarTodo === "function") refrescarTodo();
   }
 
-  /* =================== Pantalla de la función =================== */
-  let raiz = null, cuerpo = null, reloj = 0, focoPrevio = null, terminada = null;
+  /* =================== La sala: pantalla de la función =================== */
+  let raiz = null, hoja = null, pantalla = null, cuerpo = null, barra = null;
+  let reloj = 0, focoPrevio = null, terminada = null, video = null, claveCuerpo = "", cierres = 0;
 
   function crear() {
     if (raiz) return;
@@ -112,18 +164,25 @@
       '<div class="fn-hoja" role="dialog" aria-modal="true" aria-labelledby="fnTitulo">' +
         '<div class="fn-cabeza">' +
           '<p class="fn-marca"><span class="fn-punto" aria-hidden="true"></span>Modo Función</p>' +
-          '<button type="button" class="fn-cerrar" data-fn="minimizar" aria-label="Volver a la app; la función sigue">' +
-            '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+          '<button type="button" class="fn-cerrar fn-completa" data-fn="completa" aria-label="Ver la película en pantalla completa" title="Pantalla completa" hidden>' + ICONOS.completa + '</button>' +
+          '<button type="button" class="fn-cerrar" data-fn="minimizar" aria-label="Volver a la app; la función sigue" title="Volver a la app">' + ICONOS.cerrar + '</button>' +
         '</div>' +
+        // La película va aquí y no se vuelve a crear mientras dura (si se recreara, empezaría de nuevo)
+        '<div class="fn-pantalla" id="fnPantalla" hidden></div>' +
         '<div class="fn-cuerpo" id="fnCuerpo"></div>' +
+        '<div class="fn-barra-mini" id="fnBarraMini" hidden></div>' +
       '</div>';
     document.body.appendChild(raiz);
+    hoja = raiz.querySelector(".fn-hoja");
+    pantalla = raiz.querySelector("#fnPantalla");
     cuerpo = raiz.querySelector("#fnCuerpo");
+    barra = raiz.querySelector("#fnBarraMini");
     raiz.addEventListener("click", alClic);
     raiz.addEventListener("keydown", e => {
-      if (e.key === "Escape") { e.stopPropagation(); cerrarPantalla(); return; }
+      if (raiz.classList.contains("minimizada")) return;
+      if (e.key === "Escape") { e.stopPropagation(); minimizar(); return; }
       if (e.key !== "Tab") return;
-      const f = [...raiz.querySelectorAll("button:not([disabled]), a[href]")].filter(x => x.offsetParent !== null);
+      const f = [...raiz.querySelectorAll("button:not([disabled]), a[href]")].filter(x => x.offsetParent !== null && !barra.contains(x));
       if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
@@ -147,40 +206,93 @@
       : '<span class="' + clase + ' fn-sin-poster" aria-hidden="true">' + escH(p.titulo.charAt(0)) + '</span>';
   }
 
-  function pintarPantalla() {
-    const f = actual();
-    if (terminada) { pintarFin(); return; }
-    if (!f) { cerrarPantalla(); return; }
-    const p = buscarPeli(f.titulo);
-    if (!p) { guardar(CLAVE, null); cerrarPantalla(); return; }
-    const ahora = Date.now();
-    const total = Math.max(1, f.fin - f.inicio);
-    const pct = Math.max(0, Math.min(100, Math.round((ahora - f.inicio) / total * 100)));
-    const falta = (f.fin - ahora) / 60000, paso = (ahora - f.inicio) / 60000;
-    const justwatch = "https://www.justwatch.com/mx/buscar?q=" + encodeURIComponent(p.titulo);
-    let html =
-      '<div class="fn-poster-marco">' + htmlPoster(p, "fn-poster", "w500") + '</div>' +
+  /* ---------- La película ---------- */
+  function ponerPelicula(p) {
+    const url = urlDe(p);
+    if (!url) return false;
+    crear();
+    if (video && video.titulo === p.titulo) return true;
+    quitarPelicula();
+    // El reproductor flotante de los tráileres se cierra: una sola cosa sonando a la vez
+    const flotante = document.getElementById("miniReproductor");
+    if (flotante) { flotante.remove(); document.body.classList.remove("con-reproductor"); }
+    const src = esYoutube(url) ? url + (url.includes("?") ? "&" : "?") + "autoplay=1" : url;
+    pantalla.innerHTML = '<div class="fn-recorte"><iframe src="' + escH(src) + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="' + escH(p.titulo) + '"></iframe></div>';
+    pantalla.hidden = false;
+    video = { titulo: p.titulo, url: url, original: String(p.link || "").trim(), recorte: 0 };
+    raiz.classList.add("con-video");
+    raiz.querySelector(".fn-completa").hidden = !document.fullscreenEnabled;
+    claveCuerpo = "";
+    return true;
+  }
+
+  function quitarPelicula() {
+    if (!video || !pantalla) return;
+    salirDePantallaCompleta();
+    pantalla.innerHTML = "";
+    pantalla.hidden = true;
+    pantalla.removeAttribute("style");
+    video = null;
+    raiz.classList.remove("con-video");
+    raiz.querySelector(".fn-completa").hidden = true;
+    claveCuerpo = "";
+  }
+
+  function pantallaCompleta() {
+    if (!pantalla || !pantalla.requestFullscreen) return;
+    pantalla.requestFullscreen().then(() => {
+      try { if (screen.orientation && screen.orientation.lock && matchMedia("(pointer: coarse)").matches) screen.orientation.lock("landscape").catch(() => {}); } catch (e) {}
+    }).catch(() => {});
+  }
+  function salirDePantallaCompleta() {
+    try { if (document.fullscreenElement && pantalla && pantalla.contains(document.fullscreenElement)) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  }
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
+  });
+
+  const RECORTES = [0, 150, 260];
+  function recortar(boton) {
+    if (!video) return;
+    video.recorte = RECORTES[(RECORTES.indexOf(video.recorte) + 1) % RECORTES.length];
+    const r = pantalla.querySelector(".fn-recorte");
+    if (r) r.style.setProperty("--recorte", video.recorte + "px");
+    if (boton) {
+      boton.setAttribute("aria-pressed", String(video.recorte > 0));
+      boton.lastChild.textContent = video.recorte === 0 ? "Recortar orilla" : video.recorte === 150 ? "Recortar más" : "Quitar recorte";
+    }
+  }
+
+  /* ---------- Lo que se ve debajo de la película ---------- */
+  function htmlHerramientas() {
+    const yt = esYoutube(video.url);
+    return '<div class="fn-herramientas">' +
+        (yt ? "" : '<button type="button" class="fn-herr" data-fn="recorte" aria-pressed="false">' + ICONOS.recorte + '<span>Recortar orilla</span></button>') +
+        '<a class="fn-herr" href="' + escH(video.original || video.url) + '" target="_blank" rel="noopener">' + ICONOS.externo + '<span>Abrir aparte</span><span class="sr-solo"> (en otra pestaña)</span></a>' +
+      '</div>' +
+      (yt ? "" : '<p class="fn-aviso">¿Se ve en blanco? Usa «Abrir aparte».</p>');
+  }
+
+  // Sin la película puesta: un solo botón para verla (o, sin enlace, para saber dónde)
+  function htmlVer(p) {
+    if (urlDe(p)) return '<div class="fn-pie"><button type="button" class="fn-boton fn-principal" data-fn="ver">' + ICONOS.play + etiqueta(p) + '</button></div>';
+    const d = dondeVer(p);
+    return '<div class="fn-pie"><a class="fn-boton fn-principal" href="' + escH(d.url) + '" target="_blank" rel="noopener">Dónde verla' + ICONOS.externo + '<span class="sr-solo"> (se abre en otra pestaña)</span></a>' +
+      (d.texto ? '<p class="fn-nota">' + escH(d.texto) + '</p>' : "") + '</div>';
+  }
+
+  function htmlCuerpo(f, p, corriendo) {
+    let html = (video ? htmlHerramientas() : '<div class="fn-poster-marco">' + htmlPoster(p, "fn-poster", "w500") + '</div>') +
       (f.ep ? '<p class="fn-ep">' + escH(epTexto(f.ep)) + '</p>' : "") +
       '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">' + escH(p.titulo) + '</h2>';
-    if (ahora < f.fin) {
-      const ritual = paso < 12 ? "Silencia tu celular, apaga la luz y disfruta la función."
-        : pct >= 45 && pct <= 55 ? "Vas a la mitad de la función."
-        : pct >= 85 ? "Ya casi termina." : "";
+    if (corriendo) {
       html +=
         '<p class="fn-horario">Función de las <b>' + escH(hora(f.inicio)) + '</b> · termina a las <b>' + escH(hora(f.fin)) + '</b></p>' +
-        '<div class="fn-progreso" role="progressbar" aria-label="Avance de la función" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-valuetext="' + pct + ' %"><span style="width:' + pct + '%"></span></div>' +
-        '<p class="fn-falta">' + (paso < 1 ? "Empieza la función" : "Faltan " + escH(tiempo(falta))) + '</p>' +
-        (ritual ? '<p class="fn-ritual">' + ritual + '</p>' : "") +
-        '<div class="fn-acciones">' +
-          '<a class="fn-boton fn-sec" href="' + escH(justwatch) + '" target="_blank" rel="noopener">Dónde verla' +
-            '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' +
-            '<span class="sr-solo"> (se abre en otra pestaña)</span></a>' +
-          '<button type="button" class="fn-boton fn-sec" data-fn="ficha">Ver ficha</button>' +
-        '</div>' +
-        '<div class="fn-pie">' +
-          '<button type="button" class="fn-boton fn-principal" data-fn="termine">' +
-            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
-            (f.ep ? "Terminé el episodio" : "Terminé") + '</button>' +
+        '<div class="fn-progreso" role="progressbar" aria-label="Avance de la función" aria-valuemin="0" aria-valuemax="100"><span></span></div>' +
+        '<p class="fn-falta"></p>' +
+        (video ? "" : '<p class="fn-ritual" hidden></p>' + htmlVer(p)) +
+        '<div class="fn-pie' + (video ? " fn-pie-fila" : "") + '">' +
+          '<button type="button" class="fn-boton ' + (video ? "fn-principal" : "fn-sec") + '" data-fn="termine">' + ICONOS.listo + (f.ep ? "Terminé el episodio" : "Terminé") + '</button>' +
           '<button type="button" class="fn-texto-boton" data-fn="cancelar">Cancelar función</button>' +
         '</div>';
     } else {
@@ -189,20 +301,74 @@
         '<p class="fn-pregunta">' + (f.ep ? "¿Terminaste el episodio?" : "¿La terminaste?") + '</p>' +
         '<div class="fn-pie">' +
           '<button type="button" class="fn-boton fn-principal" data-fn="termine">Sí, la terminé</button>' +
-          '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cancelar">No, sigue pendiente</button>' +
+          '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cancelar">' + (f.otraVez ? "No la terminé" : "No, sigue pendiente") + '</button>' +
         '</div>';
     }
-    if (cuerpo.dataset.html !== html) { cuerpo.innerHTML = html; cuerpo.dataset.html = html; }
-    colorear(raiz, p);
+    return html;
+  }
+
+  // Avance, «Faltan…» y la frase del ritual se actualizan sin volver a pintar (el foco no se pierde)
+  function actualizarTiempos(f) {
+    const ahora = Date.now();
+    const pct = Math.max(0, Math.min(100, Math.round((ahora - f.inicio) / Math.max(1, f.fin - f.inicio) * 100)));
+    const falta = (f.fin - ahora) / 60000, paso = (ahora - f.inicio) / 60000;
+    const barraAvance = cuerpo.querySelector(".fn-progreso");
+    if (barraAvance) {
+      barraAvance.setAttribute("aria-valuenow", pct);
+      barraAvance.setAttribute("aria-valuetext", pct + " %");
+      barraAvance.firstChild.style.width = pct + "%";
+    }
+    const texto = cuerpo.querySelector(".fn-falta");
+    if (texto) texto.textContent = paso < 1 ? "Empieza la función" : "Faltan " + tiempo(falta);
+    const ritual = cuerpo.querySelector(".fn-ritual");
+    if (ritual) {
+      const r = paso < 12 ? "Silencia tu celular, apaga la luz y disfruta la función."
+        : pct >= 45 && pct <= 55 ? "Vas a la mitad de la función." : pct >= 85 ? "Ya casi termina." : "";
+      if (ritual.textContent !== r) ritual.textContent = r;
+      ritual.hidden = !r;
+    }
+  }
+
+  function pintarBarraMini(f, p) {
+    const html =
+      '<button type="button" class="fn-bm-abrir" data-fn="agrandar" aria-label="Volver a la función de «' + escH(p.titulo) + '»">' +
+        htmlPoster(p, "fn-bm-poster", "w92") +
+        '<span class="fn-bm-texto"><span class="fn-bm-marca"><span class="fn-punto" aria-hidden="true"></span>En función</span>' +
+          '<b>' + escH(p.titulo) + '</b><span>' + (enCurso(f) ? "Termina a las " : "Terminó a las ") + escH(hora(f.fin)) + '</span></span>' +
+        '<span class="fn-bm-icono" aria-hidden="true">' + ICONOS.agrandar + '</span>' +
+      '</button>' +
+      '<button type="button" class="fn-bm-x" data-fn="quitar" aria-label="Quitar la película; la función sigue">' + ICONOS.cerrar + '</button>';
+    if (barra.dataset.html !== html) { barra.innerHTML = html; barra.dataset.html = html; }
+  }
+
+  function pintarPantalla() {
+    if (!raiz) return;
+    if (terminada) { pintarFin(); return; }
+    const f = actual();
+    if (!f) { cerrarPantalla(); return; }
+    const p = buscarPeli(f.titulo);
+    if (!p) { guardar(CLAVE, null); cerrarPantalla(); return; }
+    if (video && video.titulo !== p.titulo) quitarPelicula();
+    const corriendo = enCurso(f);
+    const clave = [p.titulo, f.inicio, corriendo, video ? 1 : 0, limitado() ? 1 : 0].join("|");
+    if (clave !== claveCuerpo) {
+      cuerpo.innerHTML = htmlCuerpo(f, p, corriendo);
+      claveCuerpo = clave;
+      colorear(raiz, p);
+    }
+    actualizarTiempos(f);
+    pintarBarraMini(f, p);
   }
 
   // Después de «Terminé»: el cierre de la función y la pregunta de Estela crítica
   function pintarFin() {
     const t = terminada, p = buscarPeli(t.titulo);
     if (!p) { terminada = null; cerrarPantalla(); return; }
+    claveCuerpo = "";
     const sig = t.ep ? siguienteEp(p) : null;
+    let html;
     if (sinEpisodio(t)) {
-      cuerpo.innerHTML =
+      html =
         '<p class="fn-fin" aria-hidden="true">Fin</p>' +
         '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">¿Qué episodio de «' + escH(p.titulo) + '» viste?</h2>' +
         '<p class="fn-horario">Márcalo en tu lista de capítulos para saber dónde vas.</p>' +
@@ -210,29 +376,55 @@
           (window.seriesApi ? '<button type="button" class="fn-boton fn-principal" data-fn="capitulos">Marcar el episodio</button>' : "") +
           '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Listo</button>' +
         '</div>';
-      cuerpo.dataset.html = "";
-      colorear(raiz, p);
-      return;
+    } else if (t.ep) {
+      html =
+        '<p class="fn-fin" aria-hidden="true">Fin</p>' +
+        '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">Terminaste ' + escH(epTexto(t.ep)) + '</h2>' +
+        '<p class="fn-horario">' + escH(p.titulo) + (sig ? " · sigue " + escH(epTexto(sig)) : " · ¡vas al día!") + '</p>' +
+        '<div class="fn-pie">' +
+          (sig ? '<button type="button" class="fn-boton fn-principal" data-fn="siguiente">Ver el siguiente</button>' : "") +
+          '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Listo</button>' +
+        '</div>';
+    } else if (t.otraVez && Number((M()[p.titulo] || {}).estrellas) > 0) {
+      html =
+        '<p class="fn-fin" aria-hidden="true">Fin</p>' +
+        '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">Volviste a ver «' + escH(p.titulo) + '»</h2>' +
+        '<p class="fn-horario">La fecha de hoy quedó en tu diario.</p>' +
+        '<div class="fn-pie"><button type="button" class="fn-boton fn-principal" data-fn="cerrarFin">Listo</button></div>';
+    } else {
+      html =
+        '<p class="fn-fin" aria-hidden="true">Fin</p>' +
+        '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">¿Qué te pareció «' + escH(p.titulo) + '»?</h2>' +
+        '<p class="fn-horario">Quedó en tus vistas. Estela te ayuda a escribir tu reseña.</p>' +
+        '<div class="fn-pie">' +
+          '<button type="button" class="fn-boton fn-principal" data-fn="contar">Contar ahora</button>' +
+          '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Mañana</button>' +
+        '</div>';
     }
-    const html =
-      '<p class="fn-fin" aria-hidden="true">Fin</p>' +
-      '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">' + (t.ep ? "Terminaste " + escH(epTexto(t.ep)) : "¿Qué te pareció «" + escH(p.titulo) + "»?") + '</h2>' +
-      '<p class="fn-horario">' + (t.ep ? escH(p.titulo) + (sig ? " · sigue " + escH(epTexto(sig)) : " · ¡vas al día!") : "Quedó en tus vistas. Estela te ayuda a escribir tu reseña.") + '</p>' +
-      '<div class="fn-pie">' +
-        (t.ep
-          ? (sig ? '<button type="button" class="fn-boton fn-principal" data-fn="siguiente">Empezar el siguiente</button>' : "") +
-            '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Listo</button>'
-          : '<button type="button" class="fn-boton fn-principal" data-fn="contar">Contar ahora</button>' +
-            '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Mañana</button>') +
-      '</div>';
     cuerpo.innerHTML = html;
-    cuerpo.dataset.html = "";
     colorear(raiz, p);
+  }
+
+  /* ---------- Abrir, hacer pequeña y cerrar la sala ---------- */
+  function ponerDialogo(si) {
+    if (si) {
+      hoja.setAttribute("role", "dialog");
+      hoja.setAttribute("aria-modal", "true");
+      hoja.setAttribute("aria-labelledby", "fnTitulo");
+      hoja.removeAttribute("aria-label");
+    } else {
+      hoja.setAttribute("role", "region");
+      hoja.removeAttribute("aria-modal");
+      hoja.removeAttribute("aria-labelledby");
+      hoja.setAttribute("aria-label", "Película en función");
+    }
   }
 
   function abrirPantalla() {
     crear();
+    const chica = raiz.classList.contains("minimizada");
     if (raiz.hidden) focoPrevio = document.activeElement;
+    if (chica) agrandar(false);
     pintarPantalla();
     if (!actual() && !terminada) return;
     raiz.hidden = false;
@@ -243,31 +435,99 @@
     setTimeout(() => { const t = raiz.querySelector(".fn-titulo"); if (t) t.focus({ preventScroll: true }); }, 60);
   }
 
-  function cerrarPantalla() {
-    clearInterval(reloj);
-    if (!raiz || raiz.hidden) return;
-    raiz.classList.remove("abierto");
-    setTimeout(() => { raiz.hidden = true; document.body.classList.remove("funcion-abierta"); }, 260);
+  function volverFoco() {
     const tarjeta = document.querySelector("#enFuncion .ef-tarjeta");
     const destino = focoPrevio && document.contains(focoPrevio) && focoPrevio.offsetParent !== null ? focoPrevio : tarjeta;
     if (destino && destino.focus) destino.focus({ preventScroll: true });
+  }
+
+  // «×» con la película puesta: la sala se vuelve una barra abajo y la película sigue sonando.
+  // La película no se mueve ni cambia de tamaño (la página se recargaría o se reacomodaría): solo se aparta.
+  function minimizar() {
+    if (!raiz || raiz.hidden) return;
+    if (!video || terminada || !actual()) { cerrarPantalla(); return; }
+    salirDePantallaCompleta();
+    const r = pantalla.getBoundingClientRect();
+    pantalla.style.width = r.width + "px";
+    pantalla.style.height = r.height + "px";
+    raiz.classList.add("minimizada");
+    ponerDialogo(false);
+    barra.hidden = false;
+    colocarBarra();
+    document.body.classList.remove("funcion-abierta");
+    document.body.classList.add("funcion-minimizada");
+    volverFoco();
+  }
+
+  // Si la píldora de Estela queda debajo de la barra, la barra sube un poco para no taparla.
+  // Los avisos de la app (toast) salen encima de la barra.
+  function colocarBarra() {
+    if (!raiz || !raiz.classList.contains("minimizada")) return;
+    raiz.style.bottom = "";
+    const pildora = document.getElementById("estelaMini");
+    if (pildora && getComputedStyle(pildora).display !== "none") {
+      const pi = pildora.getBoundingClientRect(), ba = raiz.getBoundingClientRect();
+      if (pi.height && pi.left < ba.right && pi.right > ba.left && pi.top < ba.bottom && pi.bottom > ba.top) {
+        raiz.style.bottom = Math.round(innerHeight - pi.top + 8) + "px";
+      }
+    }
+    document.body.style.setProperty("--fn-sobre-barra", Math.round(innerHeight - raiz.getBoundingClientRect().top + 10) + "px");
+  }
+  window.addEventListener("resize", colocarBarra);
+
+  function agrandar(enfocar) {
+    if (!raiz) return;
+    raiz.classList.remove("minimizada");
+    raiz.style.bottom = "";
+    pantalla.style.width = "";
+    pantalla.style.height = "";
+    ponerDialogo(true);
+    barra.hidden = true;
+    document.body.classList.remove("funcion-minimizada");
+    document.body.classList.add("funcion-abierta");
+    if (enfocar !== false) setTimeout(() => { const t = raiz.querySelector(".fn-titulo"); if (t) t.focus({ preventScroll: true }); }, 60);
+  }
+
+  function cerrarPantalla() {
+    clearInterval(reloj);
+    if (!raiz || raiz.hidden) return;
+    const chica = raiz.classList.contains("minimizada");
+    quitarPelicula();
+    raiz.classList.remove("abierto", "minimizada");
+    raiz.style.bottom = "";
+    ponerDialogo(true);
+    barra.hidden = true;
+    document.body.classList.remove("funcion-minimizada");
+    const n = ++cierres;
+    // Desde la barra de abajo se cierra sin desvanecer la sala completa
+    if (chica) { raiz.hidden = true; document.body.classList.remove("funcion-abierta"); return; }
+    setTimeout(() => {
+      if (n !== cierres || raiz.classList.contains("abierto")) return;
+      raiz.hidden = true;
+      document.body.classList.remove("funcion-abierta");
+    }, 260);
+    volverFoco();
   }
 
   function alClic(e) {
     const b = e.target.closest("[data-fn]");
     if (!b) return;
     const f = actual(), accion = b.dataset.fn;
-    if (accion === "minimizar") { if (terminada) terminada = null; cerrarPantalla(); return; }
-    if (accion === "ficha") {
+    if (accion === "minimizar") { if (terminada) { terminada = null; cerrarPantalla(); return; } minimizar(); return; }
+    if (accion === "agrandar") { agrandar(); return; }
+    if (accion === "quitar") { cerrarPantalla(); return; }
+    if (accion === "ver") {
       const p = f && buscarPeli(f.titulo);
-      cerrarPantalla();
-      if (p) setTimeout(() => { if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false; abrirDetalle(p); }, 280);
+      if (p && ponerPelicula(p)) { pintarPantalla(); const t = raiz.querySelector(".fn-titulo"); if (t) t.focus({ preventScroll: true }); }
       return;
     }
+    if (accion === "completa") { pantallaCompleta(); return; }
+    if (accion === "recorte") { recortar(b); return; }
     if (accion === "termine" && f) {
+      quitarPelicula();
       marcarVista(f);
       guardar(CLAVE, null);
-      terminada = { titulo: f.titulo, ep: f.ep };
+      terminada = { titulo: f.titulo, ep: f.ep, otraVez: !!f.otraVez };
       pintarTarjeta(); temaPeli();
       pintarFin();
       const t = raiz.querySelector(".fn-titulo"); if (t) t.focus({ preventScroll: true });
@@ -276,7 +536,7 @@
     if (accion === "cancelar") {
       guardar(CLAVE, null);
       pintarTarjeta(); temaPeli();
-      if (typeof avisar === "function" && f) avisar("Función cancelada: «" + f.titulo + "» sigue en tus pendientes");
+      if (typeof avisar === "function" && f) avisar(f.otraVez ? "Función cancelada" : "Función cancelada: «" + f.titulo + "» sigue en tus pendientes");
       cerrarPantalla();
       return;
     }
@@ -357,13 +617,16 @@
     const f = actual();
     if (!f) return;
     guardar(CLAVE, null);
+    // La función ya terminó: si la película seguía puesta (en la barra de abajo), se quita
+    if (raiz && !raiz.hidden) cerrarPantalla();
+    const calificada = Number((M()[f.titulo] || {}).estrellas) > 0;
     if (si && sinEpisodio(f)) {
       if (window.seriesApi) setTimeout(() => seriesApi.abrir(f.titulo), 120);
     } else if (si) {
       marcarVista(f);
-      if (!f.ep && window.EstelaCritica) setTimeout(() => EstelaCritica.abrir(f.titulo), 120);
-      else if (typeof avisar === "function") avisar("Marcado como visto");
-    } else if (typeof avisar === "function") avisar("«" + f.titulo + "» sigue en tus pendientes");
+      if (!f.ep && window.EstelaCritica && !(f.otraVez && calificada)) setTimeout(() => EstelaCritica.abrir(f.titulo), 120);
+      else if (typeof avisar === "function") avisar(f.otraVez ? "Quedó en tu diario: la volviste a ver" : "Marcado como visto");
+    } else if (typeof avisar === "function") avisar(f.otraVez ? "Listo" : "«" + f.titulo + "» sigue en tus pendientes");
     pintarTarjeta(); temaPeli();
   }
 
@@ -401,19 +664,6 @@
   }
 
   /* =================== Conexiones =================== */
-  // «Empezar función» en la ficha (app-26) y cualquier botón con data-funcion
-  document.addEventListener("click", e => {
-    const b = e.target.closest("[data-funcion]");
-    if (!b) return;
-    const p = buscarPeli(b.dataset.funcion);
-    if (!p) return;
-    e.preventDefault();
-    const modal = document.getElementById("modal");
-    const abierta = modal && modal.classList.contains("abierto");
-    if (abierta && typeof cerrarDetalle === "function") cerrarDetalle();
-    setTimeout(() => empezar(p), abierta ? 240 : 0);
-  });
-
   // El ajuste «Tema de la película» (panel de opciones)
   (function ajuste() {
     const chk = document.getElementById("temaPeliOn");
@@ -448,6 +698,6 @@
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   setTimeout(refrescar, 0);
 
-  window.ModoFuncion = { empezar, abrir: abrirPantalla, actual, avisos, responder, temaPeli };
-  if (window.Nucleo && Nucleo.registrar) Nucleo.registrar("funcion", { version: "1.0", emite: [], escucha: ["marcas:cambiadas", "tuhoy:propuesta", "tema:cambiado"] });
+  window.ModoFuncion = { empezar, ver, puedeVer: p => !!urlDe(p), etiqueta, abrir: abrirPantalla, actual, avisos, responder, temaPeli };
+  if (window.Nucleo && Nucleo.registrar) Nucleo.registrar("funcion", { version: "2.0", emite: [], escucha: ["marcas:cambiadas", "tuhoy:propuesta", "tema:cambiado"] });
 })();
