@@ -10,7 +10,8 @@
     "estilos-funcion.css",
     "estilos-escritorio.css",
     "estilos-memoria.css",
-    "estilos-plataforma.css"
+    "estilos-plataforma.css",
+    "estilos-datos.css"
   ],
   "codigo": [
     "app-00-nucleo.js",

@@ -277,9 +277,12 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
       const S = window.seriesApi;
       const resumen = S.lista().slice(0, 40).map(s => {
         const pr = S.progreso(s);
+        const prox = S.proximo ? S.proximo(s) : null;
         return { titulo: s.titulo, genero: s.genero_principal, año: s.año,
           capitulos_vistos: pr.vistos + "/" + pr.total,
-          siguiente: pr.siguiente ? "T" + pr.siguiente.temporada + "E" + pr.siguiente.episodio : "ninguno" };
+          siguiente: pr.siguiente ? "T" + pr.siguiente.temporada + "E" + pr.siguiente.episodio : "ninguno",
+          estado: s.estado_serie || "",
+          proximo_capitulo: prox ? "T" + prox.temporada + "E" + prox.episodio + " el " + prox.fecha : "" };
       });
       if (resumen.length) base.unshift({ series_del_usuario: resumen });
     }

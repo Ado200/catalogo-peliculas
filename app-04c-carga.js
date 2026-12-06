@@ -45,7 +45,7 @@ function mostrarError(msg) {
 async function actualizarCopiaEnSegundoPlano() {
   if (!accessToken || !navigator.onLine || !HOJA_ID) return;
   try {
-    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${HOJA_ID}/values/A:Z`, {
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${HOJA_ID}/values/A:AZ`, {
       headers: { Authorization: "Bearer " + accessToken }
     });
     if (!r.ok) return;
@@ -126,7 +126,7 @@ async function cargarHoja() {
   document.body.classList.add("con-sesion");
   pintarEsqueleto();
   try {
-    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${HOJA_ID}/values/A:Z`, {
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${HOJA_ID}/values/A:AZ`, {
       headers: { Authorization: "Bearer " + accessToken }
     });
     const json = await r.json();

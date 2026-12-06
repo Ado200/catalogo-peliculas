@@ -1,8 +1,9 @@
 // Revisiones rápidas, sin navegador: que el código no tenga errores de escritura y que no falte ningún
-// archivo de los que piden index.html, sw.js y manifest.json. Uso: node pruebas/revisar.mjs
+// archivo de los que piden index.html, sw.js y manifest.json; también revisa el Apps Script. Uso: node pruebas/revisar.mjs
 // (La prueba en un navegador de verdad es pruebas/humo.mjs; las dos corren solas en cada PR.)
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import vm from "node:vm";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -83,6 +84,30 @@ if (paquete) {
   const listados = new Set([...(paquete.estilos || []), ...(paquete.codigo || [])]);
   const sueltos = [...enCarpeta(".", /^app-.*\.js$/), ...enCarpeta(".", /^estilos.*\.css$/)].filter(f => !listados.has(f));
   ok(!sueltos.length, "herramientas/paquete.json: incluye los " + listados.size + " archivos de estilos y código", lista(sueltos));
+}
+
+// 6) Apps Script (apps-script/*.gs): sintaxis, sin nombres repetidos entre archivos (en Apps Script todos
+//    comparten el mismo espacio: un «const» repetido rompe el proyecto entero) y la prueba simulada de Datos.gs
+const gs = enCarpeta("apps-script", /\.gs$/);
+const gsConError = [];
+const nombresGs = {};
+for (const f of gs) {
+  const texto = leer(f);
+  try { new vm.Script(texto, { filename: f }); }
+  catch (e) { gsConError.push(f + ": " + e.message); }
+  for (const m of texto.matchAll(/^(?:async\s+)?(?:function\s*\*?\s*([A-Za-z_$][\w$]*)|(?:const|let|var|class)\s+([A-Za-z_$][\w$]*))/gm)) {
+    const n = m[1] || m[2];
+    (nombresGs[n] = nombresGs[n] || []).push(f);
+  }
+}
+ok(!gsConError.length, "Apps Script: " + gs.length + " archivos .gs sin errores de escritura", lista(gsConError));
+const gsRepetidos = Object.keys(nombresGs).filter(n => nombresGs[n].length > 1).map(n => n + " (" + nombresGs[n].join(", ") + ")");
+ok(!gsRepetidos.length, "Apps Script: ningún nombre se repite entre archivos", lista(gsRepetidos));
+try {
+  const salida = execFileSync(process.execPath, [join(RAIZ, "pruebas/datos-gs.mjs")], { stdio: "pipe" }).toString().trim().split("\n").pop();
+  ok(true, salida.replace(/^✓ /, "Prueba simulada de "));
+} catch (e) {
+  ok(false, "Prueba simulada de Datos.gs (node pruebas/datos-gs.mjs)", String(e.stdout || e.message).trim().split("\n").slice(0, 8).join("\n    "));
 }
 
 console.log(fallos ? "\n" + fallos + " revisión(es) con problemas." : "\nTodo en orden.");
