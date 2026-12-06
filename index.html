@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="paquete.css?v=3f37dcbb62">
+<link rel="stylesheet" href="paquete.css?v=c9ba85f046">
 <title>Mi catálogo de películas</title>
 <link rel="manifest" href="manifest.json">
 <meta name="description" content="Tu catálogo personal de películas y series: lo que viste, lo que quieres ver y qué ver esta noche, con sugerencias a tu medida.">
@@ -462,15 +462,19 @@
 <div id="clasificador" role="dialog" aria-modal="true" aria-label="Clasificar películas">
   <div class="clas-top">
     <span id="clasContador"></span>
+    <span id="clasRacha" class="clas-racha" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.4 3.6-7.6.4 1.6 1.3 2.6 2.4 3.1C11.4 6.8 13 4.4 15.2 3c-.3 2.6.6 4.4 1.9 6.1 1 1.3 1.4 2.6 1.4 4.3 0 4.4-2.7 7.6-6.5 7.6z"/></svg><b>0</b></span>
     <button id="clasCerrar" class="pildora">Cerrar</button>
   </div>
+  <div class="clas-progreso" aria-hidden="true"><span id="clasBarra"></span></div>
   <div class="clas-zona" id="clasZona"></div>
+  <p id="clasAnuncio" class="clas-sr" aria-live="polite"></p>
   <div class="clas-botones">
-    <button id="clasIzq" class="pildora">← Descartar</button>
-    <button id="clasDeshacer" class="pildora">↺ Deshacer</button>
-    <button id="clasDer" class="pildora destacado">Pendiente →</button>
+    <button id="clasDeshacer" class="clas-boton clas-deshacer" aria-label="Deshacer"><span class="clas-circulo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span></button>
+    <button id="clasIzq" class="clas-boton clas-izq"><span class="clas-circulo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span class="clas-etiqueta">Descartar</span></button>
+    <button id="clasArriba" class="clas-boton clas-arriba"><span class="clas-circulo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.6 14.6c2.6-.3 4.3 1 4.9 3.9"/></svg></span><span class="clas-etiqueta">Con alguien</span></button>
+    <button id="clasDer" class="clas-boton clas-der"><span class="clas-circulo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h11v16.5L12 16.8l-5.5 3.7z"/><path d="M12 7.5v6M9 10.5h6"/></svg></span><span class="clas-etiqueta">Pendiente</span></button>
   </div>
-  <div class="clas-ayuda">Desliza a la derecha para pendientes y a la izquierda para descartar.</div>
+  <div class="clas-ayuda">Desliza: → pendiente · ← descartar · ↑ con alguien<span class="clas-teclas"> · También con las flechas; Z deshace</span></div>
 </div>
 
 
@@ -578,6 +582,6 @@
 
 
 
-<script src="paquete.js?v=0dd6d5fd03" defer></script>
+<script src="paquete.js?v=52b6a1b5b3" defer></script>
 </body>
 </html>

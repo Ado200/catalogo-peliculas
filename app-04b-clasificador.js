@@ -1,7 +1,16 @@
 /* ===== Fase 0 · Módulo «clasificador»: tarjetas para decidir y gestos de la lista ===== */
-/* Migrado de app-04 sin cambiar el comportamiento. Mantiene los mismos nombres globales.
-   Se registra en el núcleo (app-00-nucleo.js). Aún sin interruptor en Ajustes. */
-let cls = { cola: [], pila: [], x: 0, dx: 0, activo: false };
+/* Clasificar como juego: → pendiente, ← descartar y ↑ para verla con alguien (con el dedo, el
+   mouse o las flechas del teclado), vibración al decidir, la siguiente tarjeta asomando detrás y
+   una racha de decisiones con récord. Al final, el resumen de la ronda.
+   Se registra en el núcleo (app-00-nucleo.js); se apaga desde Ajustes (modulo_clasificador). */
+let cls = { cola: [], pila: [], total: 0, racha: 0, record: 0, cuenta: { der: 0, izq: 0, arriba: 0 }, gesto: null, saliendo: false, anuncioRecord: false };
+const CLAS_RECORD = "clasificar_record";
+const CLAS_HITOS = [10, 25, 50, 100, 200];
+const clasReducido = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+function clasVibrar(patron) {
+  if (clasReducido() || !navigator.vibrate) return;
+  try { navigator.vibrate(patron); } catch (e) {}
+}
 
 function candidatasClasificar() {
   return Nucleo.datos.peliculas().filter(p => {
@@ -14,45 +23,124 @@ function candidatasClasificar() {
 
 function clasActual() { return cls.cola[0]; }
 
-function pintarClasificador() {
-  const p = clasActual();
-  const zona = $("clasZona");
-  $("clasContador").textContent = cls.cola.length
-    ? cls.cola.length + " por clasificar"
-    : "Listo";
-  $("clasIzq").disabled = !p;
-  $("clasDer").disabled = !p;
-  $("clasDeshacer").disabled = !cls.pila.length;
-
-  if (!p) {
-    zona.innerHTML = '<p class="vacio">Ya no quedan películas por clasificar. ¡Buen trabajo!</p>';
-    return;
-  }
-
-  zona.innerHTML =
-    '<div class="clas-card" id="clasCard">' +
-      '<div class="clas-sello izq">DESCARTAR</div>' +
-      '<div class="clas-sello der">PENDIENTE</div>' +
-      (p.portada && !datosLimitados() ? '<img src="' + esc(p.portada) + '" alt="">' : '<div class="sinportada">🎬</div>') +
+function tarjetaClas(p, atras) {
+  const poster = p.portada && !datosLimitados() ? '<img src="' + esc(p.portada) + '" alt="" draggable="false">' : '<div class="sinportada" aria-hidden="true">🎬</div>';
+  const datos = [p.tipo, p["año"], p.duracion, p.pais].filter(Boolean).map(esc).join(" · ");
+  return '<div class="clas-card' + (atras ? ' clas-atras" aria-hidden="true"' : '" id="clasCard"') + '>' +
+      (atras ? "" :
+        '<div class="clas-sello izq" aria-hidden="true">DESCARTAR</div>' +
+        '<div class="clas-sello der" aria-hidden="true">PENDIENTE</div>' +
+        '<div class="clas-sello arriba" aria-hidden="true">CON ALGUIEN</div>') +
+      poster +
       '<h2>' + esc(p.titulo) + '</h2>' +
-      '<div class="meta">' + esc(p.tipo) + ' · ' + esc(p["año"]) + ' · ' + esc(p.duracion) + ' · ' + esc(p.pais) + '</div>' +
+      '<div class="meta">' + datos + '</div>' +
       '<div class="meta">' + esc(p.genero) + '</div>' +
       '<p class="sinopsis">' + esc(p.sinopsis) + '</p>' +
     '</div>';
 }
 
+// Resumen de la ronda: cuántas fueron a cada lado y la racha
+function resumenClas() {
+  if (!cls.total) return '<p class="vacio">No hay nada por clasificar: todo tu catálogo ya está en vistas, pendientes o descartadas' + (sel.genero.value ? " (con el género que elegiste)" : "") + '.</p>';
+  const c = cls.cuenta, n = c.der + c.izq + c.arriba;
+  const partes = [
+    c.der ? plural(c.der, "pendiente", "pendientes") : "",
+    c.arriba ? c.arriba + " para ver con alguien" : "",
+    c.izq ? plural(c.izq, "descartada", "descartadas") : ""
+  ].filter(Boolean).map(x => x.replace(/ /g, "\u00a0"));   // «6 descartadas» no se parte en dos líneas
+  const nuevo = cls.racha > cls.record && cls.racha >= 2;
+  return '<div class="clas-fin">' +
+      '<p class="clas-fin-num" aria-hidden="true">' + n + '</p>' +
+      '<h2>¡Listo! Clasificaste ' + plural(n, "título", "títulos") + '</h2>' +
+      (partes.length ? '<p class="meta">' + esc(partes.join(" · ")) + '</p>' : "") +
+      (nuevo ? '<p class="clas-fin-record">¡Récord nuevo: ' + cls.racha + ' seguidas!</p>'
+        : cls.record ? '<p class="meta">Tu récord: ' + cls.record + ' seguidas</p>' : "") +
+    '</div>';
+}
+
+function pintarRacha(salto) {
+  const r = $("clasRacha");
+  if (!r) return;
+  r.hidden = cls.racha < 2;
+  r.querySelector("b").textContent = cls.racha;
+  r.classList.toggle("record", cls.record > 0 && cls.racha > cls.record);
+  r.setAttribute("aria-label", "Racha de " + cls.racha + " decisiones" + (cls.record ? "; tu récord es " + Math.max(cls.record, cls.racha) : ""));
+  if (salto && !clasReducido()) { r.classList.remove("salta"); void r.offsetWidth; r.classList.add("salta"); }
+}
+
+function anunciarClas(texto) {
+  const a = $("clasAnuncio");
+  if (a) { a.textContent = ""; setTimeout(() => { a.textContent = texto; }, 40); }
+}
+
+function pintarClasificador() {
+  const p = clasActual(), sig = cls.cola[1];
+  const zona = $("clasZona");
+  const hechas = cls.total - cls.cola.length;
+  $("clasContador").textContent = cls.total ? (p ? hechas + " de " + cls.total : "Listo") : "";
+  const barra = $("clasBarra");
+  if (barra) barra.style.width = (cls.total ? Math.round(hechas / cls.total * 100) : 0) + "%";
+  ["clasIzq", "clasDer", "clasArriba"].forEach(id => { const b = $(id); if (b) b.disabled = !p; });
+  $("clasDeshacer").disabled = !cls.pila.length;
+  pintarRacha(false);
+  if (!p) {
+    zona.innerHTML = resumenClas();
+    guardarRecordClas();
+    return;
+  }
+  zona.innerHTML = (sig ? tarjetaClas(sig, true) : "") + tarjetaClas(p, false);
+}
+
+function guardarRecordClas() {
+  if (cls.racha <= cls.record) return;
+  try { localStorage.setItem(CLAS_RECORD, String(cls.racha)); } catch (e) {}
+}
+
+const CLAS_DICHO = { der: "En pendientes", izq: "Descartada", arriba: "Para ver con alguien" };
+
 function clasAccion(dir) {
   const p = clasActual();
   if (!p) return;
   const prev = Nucleo.datos.marcas()[p.titulo] ? Object.assign({}, Nucleo.datos.marcas()[p.titulo]) : null;
-  cls.pila.push({ p, prev });
+  cls.pila.push({ p, prev, dir });
 
   if (dir === "der") cambiarEstado(p.titulo, { pendiente: true, vista: false, descartada: false });
+  // Arriba: a pendientes y a «Para ver con alguien» (con quién y cuándo se elige después en su ficha)
+  else if (dir === "arriba") cambiarEstado(p.titulo, { pendiente: true, vista: false, descartada: false, conAlguien: true, conAlguienDesde: hoyLocalISO() });
   else cambiarEstado(p.titulo, { descartada: true, pendiente: false, vista: false });
 
   cls.cola.shift();
+  cls.cuenta[dir] = (cls.cuenta[dir] || 0) + 1;
+  cls.racha++;
+  const hito = CLAS_HITOS.includes(cls.racha);
+  const record = cls.record > 0 && cls.racha === cls.record + 1 && !cls.anuncioRecord;
+  if (record) cls.anuncioRecord = true;
+  if (hito || record) clasVibrar([18, 50, 18, 50, 36]);
   pintarClasificador();
+  pintarRacha(hito || record);
+  const sig = clasActual();
+  anunciarClas(CLAS_DICHO[dir] + ": «" + p.titulo + "». " +
+    (record ? "¡Récord nuevo: " + cls.racha + " seguidas! " : hito ? "¡" + cls.racha + " seguidas! " : "") +
+    (sig ? "Sigue «" + sig.titulo + "»." : "Ya no quedan por clasificar."));
   refrescarTodo();
+}
+
+// Decide con animación: la tarjeta sale hacia su lado y la de atrás sube
+function decidir(dir) {
+  if (!clasActual() || cls.saliendo) return;
+  clasVibrar(dir === "arriba" ? [10, 40, 10] : dir === "der" ? 14 : 8);
+  const card = $("clasCard");
+  if (!card || clasReducido()) { clasAccion(dir); return; }
+  cls.saliendo = true;
+  moverSellos(dir === "der" ? 200 : dir === "izq" ? -200 : 0, dir === "arriba" ? -200 : 0);
+  const w = window.innerWidth, h = window.innerHeight;
+  card.style.transition = "transform .24s cubic-bezier(.5, 0, .9, .4), opacity .24s ease-in";
+  card.style.transform = dir === "der" ? "translate(" + w + "px, -30px) rotate(18deg)"
+    : dir === "izq" ? "translate(" + (-w) + "px, -30px) rotate(-18deg)" : "translate(0, " + (-h) + "px)";
+  card.style.opacity = "0";
+  const atras = document.querySelector("#clasZona .clas-atras");
+  if (atras) atras.classList.add("sube");
+  setTimeout(() => { cls.saliendo = false; clasAccion(dir); }, 230);
 }
 
 function clasDeshacer() {
@@ -62,28 +150,41 @@ function clasDeshacer() {
   else delete Nucleo.datos.marcas()[ult.p.titulo];
   programarGuardado();
   cls.cola.unshift(ult.p);
+  if (ult.dir) cls.cuenta[ult.dir] = Math.max(0, (cls.cuenta[ult.dir] || 0) - 1);
+  cls.racha = Math.max(0, cls.racha - 1);
   pintarClasificador();
+  anunciarClas("Deshecho. Otra vez «" + ult.p.titulo + "».");
   refrescarTodo();
 }
 
 function abrirClasificador() {
   cls.cola = candidatasClasificar();
   cls.pila = [];
+  cls.total = cls.cola.length;
+  cls.racha = 0;
+  cls.cuenta = { der: 0, izq: 0, arriba: 0 };
+  cls.anuncioRecord = false;
+  try { cls.record = Number(localStorage.getItem(CLAS_RECORD)) || 0; } catch (e) { cls.record = 0; }
   $("clasificador").classList.add("abierto");
   pintarClasificador();
 }
 
 function cerrarClasificador() {
+  guardarRecordClas();
   $("clasificador").classList.remove("abierto");
   refrescarTodo();
 }
 
-function moverSellos(dx) {
+// Los sellos se encienden según hacia dónde arrastras
+function moverSellos(dx, dy) {
   const card = $("clasCard");
   if (!card) return;
-  const fuerza = Math.min(Math.abs(dx) / 110, 1);
-  card.querySelector(".clas-sello.der").style.opacity = dx > 0 ? fuerza : 0;
-  card.querySelector(".clas-sello.izq").style.opacity = dx < 0 ? fuerza : 0;
+  dy = dy || 0;
+  const vertical = dy < 0 && Math.abs(dy) > Math.abs(dx);
+  const fuerza = v => Math.min(Math.abs(v) / 110, 1);
+  card.querySelector(".clas-sello.der").style.opacity = !vertical && dx > 0 ? fuerza(dx) : 0;
+  card.querySelector(".clas-sello.izq").style.opacity = !vertical && dx < 0 ? fuerza(dx) : 0;
+  card.querySelector(".clas-sello.arriba").style.opacity = vertical ? fuerza(dy) : 0;
 }
 
 let swipe = null;
@@ -171,50 +272,70 @@ lista.addEventListener("touchcancel", () => {
 
 const zonaClas = $("clasZona");
 
-zonaClas.addEventListener("touchstart", e => {
-  if (!clasActual()) return;
-  cls.x = e.touches[0].clientX;
-  cls.dx = 0;
-  cls.activo = true;
-  const card = $("clasCard");
-  if (card) card.style.transition = "none";
-}, { passive: true });
+// Arrastrar la tarjeta: con el dedo o con el mouse (eventos de puntero)
+const umbralClas = 100;
+function direccionGesto(dx, dy) {
+  if (dy <= -umbralClas && Math.abs(dy) > Math.abs(dx)) return "arriba";
+  if (dx >= umbralClas && Math.abs(dx) >= Math.abs(dy)) return "der";
+  if (dx <= -umbralClas && Math.abs(dx) >= Math.abs(dy)) return "izq";
+  return "";
+}
+function soltarTarjeta(card) {
+  card.style.transition = "transform .3s var(--ease)";
+  card.style.transform = "";
+  moverSellos(0, 0);
+  const atras = document.querySelector("#clasZona .clas-atras");
+  if (atras) atras.style.transform = "";
+}
 
-zonaClas.addEventListener("touchmove", e => {
-  if (!cls.activo) return;
+zonaClas.addEventListener("pointerdown", e => {
+  const card = e.target.closest("#clasCard");
+  if (!card || cls.saliendo || (e.pointerType === "mouse" && e.button !== 0)) return;
+  cls.gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+  try { card.setPointerCapture(e.pointerId); } catch (err) {}
+  card.style.transition = "none";
+});
+
+zonaClas.addEventListener("pointermove", e => {
+  const g = cls.gesto;
+  if (!g || e.pointerId !== g.id) return;
   const card = $("clasCard");
   if (!card) return;
-  cls.dx = e.touches[0].clientX - cls.x;
-  card.style.transform = "translateX(" + cls.dx + "px) rotate(" + (cls.dx / 25) + "deg)";
-  moverSellos(cls.dx);
-}, { passive: true });
-
-zonaClas.addEventListener("touchend", () => {
-  if (!cls.activo) return;
-  cls.activo = false;
-  const card = $("clasCard");
-  if (!card) return;
-  const dx = cls.dx;
-  cls.dx = 0;
-  if (Math.abs(dx) >= 110) {
-    const dir = dx > 0 ? "der" : "izq";
-    const salida = dx > 0 ? window.innerWidth : -window.innerWidth;
-    card.style.transition = "transform .25s ease";
-    card.style.transform = "translateX(" + salida + "px) rotate(" + (dx > 0 ? 20 : -20) + "deg)";
-    setTimeout(() => clasAccion(dir), 220);
-  } else {
-    card.style.transition = "transform .25s var(--ease)";
-    card.style.transform = "";
-    moverSellos(0);
+  g.dx = e.clientX - g.x;
+  g.dy = e.clientY - g.y;
+  // Hacia abajo apenas se mueve (no hay decisión hacia abajo)
+  const y = g.dy < 0 ? g.dy : g.dy * .25;
+  card.style.transform = "translate(" + g.dx + "px, " + y + "px) rotate(" + (g.dx / 25) + "deg)";
+  moverSellos(g.dx, g.dy);
+  const atras = document.querySelector("#clasZona .clas-atras");
+  if (atras) {
+    const k = Math.min(1, Math.max(Math.abs(g.dx), -Math.min(0, g.dy)) / umbralClas);
+    atras.style.transform = "translateY(" + (12 - 12 * k) + "px) scale(" + (.94 + .06 * k) + ")";
   }
 });
 
-zonaClas.addEventListener("touchcancel", () => {
-  cls.activo = false;
-  cls.dx = 0;
+function finGestoClas(e, cancelado) {
+  const g = cls.gesto;
+  if (!g || e.pointerId !== g.id) return;
+  cls.gesto = null;
   const card = $("clasCard");
-  if (card) { card.style.transition = "transform .25s var(--ease)"; card.style.transform = ""; }
-  moverSellos(0);
+  if (!card) return;
+  const dir = cancelado ? "" : direccionGesto(g.dx, g.dy);
+  if (dir) decidir(dir);
+  else soltarTarjeta(card);
+}
+zonaClas.addEventListener("pointerup", e => finGestoClas(e, false));
+zonaClas.addEventListener("pointercancel", e => finGestoClas(e, true));
+
+// Teclado: ← → ↑ deciden, Z o Retroceso deshacen y Esc cierra
+document.addEventListener("keydown", e => {
+  const ventana = $("clasificador");
+  if (!ventana || !ventana.classList.contains("abierto") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target && e.target.closest && e.target.closest("input, select, textarea")) return;
+  const tecla = { ArrowLeft: "izq", ArrowRight: "der", ArrowUp: "arriba" }[e.key];
+  if (tecla) { e.preventDefault(); decidir(tecla); return; }
+  if (e.key === "z" || e.key === "Z" || e.key === "Backspace") { e.preventDefault(); clasDeshacer(); return; }
+  if (e.key === "Escape") { e.preventDefault(); cerrarClasificador(); }
 });
 
 
