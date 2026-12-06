@@ -297,6 +297,8 @@ document.addEventListener("input", e => {
 
 /* ---------- Bloques plegables (se recuerda cuáles están cerrados) ---------- */
 const PLEGADAS_POR_DEFECTO = ["sagas", "actores", "mapaGustos"];
+// Sagas y Actores son una sección entera de Películas: no se pliegan (escondería todo lo que hay ahí)
+const SIN_PLIEGUE = ["sagas", "actores"];
 
 function leerPliegues() {
   const guardado = leerJSON("pliegues", null);
@@ -308,14 +310,14 @@ function leerPliegues() {
 
 function aplicarPliegues() {
   const o = leerPliegues();
-  document.querySelectorAll("section[id]").forEach(s => s.classList.toggle("plegado", s.id !== "sagas" && !!o[s.id]));
+  document.querySelectorAll("section[id]").forEach(s => s.classList.toggle("plegado", !SIN_PLIEGUE.includes(s.id) && !!o[s.id]));
 }
 
 document.addEventListener("click", e => {
   const h = e.target.closest ? e.target.closest("section[id] h3") : null;
   if (!h) return;
   const s = h.closest("section[id]");
-  if (s.id === "sagas") return;
+  if (SIN_PLIEGUE.includes(s.id)) return;
   s.classList.toggle("plegado");
   const o = leerPliegues();
   o[s.id] = s.classList.contains("plegado");

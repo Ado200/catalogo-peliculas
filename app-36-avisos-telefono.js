@@ -1,11 +1,11 @@
 /* ===== Fase 7 · Avisos en el teléfono, sin servidor =====
    Con tu permiso (Ajustes › «Avisos en el teléfono») la app deja guardada en el teléfono una agenda de
    los próximos 45 días: planes con alguien (un día antes y el mismo día), estrenos de tu catálogo y de
-   tus pendientes en cines, y tu racha de trivia. El service worker (sw.js) la revisa cuando el navegador
+   tus pendientes en cines, capítulos nuevos de las series que sigues (app-09a) y tu racha de trivia. El service worker (sw.js) la revisa cuando el navegador
    lo despierta (Periodic Background Sync: Chrome o Edge con la app instalada; suele ser una vez al día
    y la hora la decide el navegador) y muestra un solo aviso con lo de hoy. Nada sale del teléfono.
    Los avisos a una hora exacta, y en iPhone, necesitan un servidor: sw.js ya sabe mostrarlos («push»)
-   para cuando exista. Tocar un aviso abre la ficha, la trivia o Inicio (aquí, en atender). */
+   para cuando exista. Tocar un aviso abre la ficha, la serie, la trivia o Inicio (aquí, en atender). */
 (function () {
   const CLAVE = "avisos_telefono";           // "si" | "no"
   const CACHE = "catalogo-avisos";           // la misma caché que lee sw.js
@@ -74,6 +74,12 @@
         items.push({ id: "racha:" + dia, dia, prioridad: 30, titulo: "Tu racha de trivia: " + racha + " días",
           cuerpo: "La pregunta de hoy ya está lista. Juégala para no perderla.", accion: "trivia" });
       }
+    }
+
+    // 4) Series que sigues (app-09a): el día que sale cada capítulo (si vas al día) y, si estrena temporada,
+    //    también el día antes
+    if (window.seriesApi && seriesApi.agenda) {
+      try { seriesApi.agenda(hoy, fin).forEach(x => items.push(x)); } catch (e) { console.error("Avisos (series):", e); }
     }
 
     items.sort((a, b) => a.dia.localeCompare(b.dia) || b.prioridad - a.prioridad);
@@ -145,7 +151,7 @@
     try {
       const reg = await registro();
       if (reg) await reg.showNotification("Avisos activados", {
-        body: "Así te llegarán tus planes, estrenos y racha de trivia.",
+        body: "Así te llegarán tus planes, estrenos, capítulos nuevos de tus series y tu racha de trivia.",
         icon: "icon-192.png", badge: "badge-96.png", tag: "catalogo-prueba", lang: "es-MX", data: { accion: "inicio" }
       });
     } catch (e) {}
@@ -192,7 +198,9 @@
       const n = document.createElement("p");
       n.className = "login-compartido login-aviso-tel";
       n.setAttribute("role", "status");
-      n.textContent = d.accion === "trivia" ? "Tu trivia del día te espera. Entra y la abro." : "Tu aviso de «" + d.ver + "» te espera. Entra y te muestro la ficha.";
+      n.textContent = d.accion === "trivia" ? "Tu trivia del día te espera. Entra y la abro."
+        : d.accion === "serie" ? "Hay novedades de «" + d.ver + "». Entra y te muestro sus capítulos."
+        : "Tu aviso de «" + d.ver + "» te espera. Entra y te muestro la ficha.";
       boton.insertAdjacentElement("beforebegin", n);
     }
     cuandoHayCatalogo(() => {
@@ -200,6 +208,7 @@
       if (n) n.remove();
       if (typeof cerrarPaneles === "function") cerrarPaneles();
       if (d.accion === "trivia" && window.Juegos) { Juegos.abrirTrivia(); return; }
+      if (d.accion === "serie" && d.ver && window.seriesApi) { seriesApi.abrir(d.ver); return; }
       const p = d.accion === "ficha" && d.ver && P().find(x => x.titulo === d.ver);
       if (p) { if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false; abrirDetalle(p); return; }
       if (typeof cambiarPestana === "function") cambiarPestana("inicio");

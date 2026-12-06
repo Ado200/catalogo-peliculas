@@ -4,6 +4,14 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "fase-4-datos", titulo: "Tus series al día y lo que te falta de tus actores", items: [
+      "Series (📺): cada una dice cuándo sale su próximo capítulo o su temporada nueva, y lo que aún no sale ya no cuenta como pendiente.",
+      "«Sigues viendo»: arriba van las series que estás viendo, con lo nuevo de cada una. El día que sale un capítulo o una temporada te avisa en Inicio y en tu teléfono. Si no quieres avisos de una serie, apaga «Avísame de capítulos nuevos» en su ficha.",
+      "En la ficha de un actor: qué te falta de su filmografía, con «＋ Agregar» para sumarlo a tu catálogo.",
+      "Tus actores favoritos: en Películas › Actores, ordenados por tus estrellas.",
+      "Más títulos con fondo, logo, dónde verla, calificación de TMDB y clasificación: se llenan solos desde TMDB.",
+      "Correcciones: lo que marcas al agregar un título ya no se pierde al volver a abrir la app, Estela ya no tapa la ficha de un actor y las series solo para adultos (TV-MA) ya no salen «En familia»."
+    ] },
     { id: "fase-7-plataforma", titulo: "Más rápida, avisos en tu teléfono y agrega desde cualquier app", items: [
       "La app abre más rápido: se descarga en dos archivos y las gráficas llegan solo cuando abres Estadísticas.",
       "Agregar desde cualquier app: en Android, comparte una película desde IMDb, Netflix o YouTube y elige la app del catálogo. Si ya la tienes, te lo dice; si no, la agregas a tu hoja con un toque.",

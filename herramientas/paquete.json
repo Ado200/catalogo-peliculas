@@ -10,7 +10,8 @@
     "estilos-funcion.css",
     "estilos-escritorio.css",
     "estilos-memoria.css",
-    "estilos-plataforma.css"
+    "estilos-plataforma.css",
+    "estilos-datos.css"
   ],
   "codigo": [
     "app-00-nucleo.js",
@@ -90,6 +91,7 @@
     "app-34-juegos.js",
     "app-35-recibir.js",
     "app-36-avisos-telefono.js",
+    "app-37-actores.js",
     "app-19-pantalla-genero.js"
   ]
 }
