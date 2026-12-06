@@ -168,8 +168,8 @@ body.con-funcion #inicioBloques > #decision { display: none !important; }
 body.contraste-alto .ef-tarjeta { background: #000; border: 2px solid #fff; }
 
 /* ---------- Bandeja: aviso de la función ---------- */
-.bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .12); color: #c62f24; }
-body.oscuro .bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .2); color: #ff8b82; }
+.bj-item[data-tipo="funcion"] .bj-icono, .bj-item[data-tipo="maraton"] .bj-icono { background: rgba(255, 90, 79, .12); color: #c62f24; }
+body.oscuro .bj-item[data-tipo="funcion"] .bj-icono, body.oscuro .bj-item[data-tipo="maraton"] .bj-icono { background: rgba(255, 90, 79, .2); color: #ff8b82; }
 
 /* ---------- Tema de la película ---------- */
 body.tema-peli:not(.contraste-alto) {
@@ -184,3 +184,29 @@ body.oscuro.tema-peli:not(.contraste-alto) {
     radial-gradient(60% 45% at 95% -8%, rgba(var(--peli-2), .3), transparent 70%);
 }
 body.tema-peli:not(.contraste-alto):not(.en-buscar) #tabbar button.activa { color: var(--peli-texto) !important; }
+
+/* ---------- Tema claro (Neón coherente): «En función» en Inicio y la sala hecha barra también son claras ----------
+   La pantalla completa de la función sigue oscura: es la sala con las luces apagadas. Alto contraste sigue oscuro. */
+body:not(.oscuro):not(.contraste-alto) .ef-tarjeta {
+  color: var(--texto);
+  background: radial-gradient(120% 160% at 0% 0%, rgba(var(--fn-1), .3), transparent 62%), radial-gradient(90% 140% at 100% 100%, rgba(var(--fn-2), .2), transparent 60%), var(--tarjeta);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 14px 34px -18px rgba(0, 0, 0, .28);
+}
+body:not(.oscuro):not(.contraste-alto) .ef-poster { box-shadow: 0 8px 18px rgba(0, 0, 0, .2), 0 0 0 1px rgba(0, 0, 0, .06); }
+body:not(.oscuro):not(.contraste-alto) .ef-marca { color: #c62f24; }
+body:not(.oscuro):not(.contraste-alto) .ef-ep, body:not(.oscuro):not(.contraste-alto) .ef-dato { color: rgba(28, 28, 30, .78); }
+body:not(.oscuro):not(.contraste-alto) .ef-volver { background: #1c1c1e; color: #fff; }
+body:not(.oscuro):not(.contraste-alto) .ef-barra { background: rgba(28, 28, 30, .1); }
+body:not(.oscuro):not(.contraste-alto) .ef-barra span { background: #1c1c1e; }
+body:not(.oscuro):not(.contraste-alto) .fn.minimizada {
+  background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .16), 0 0 0 1px rgba(0, 0, 0, .06);
+}
+body:not(.oscuro):not(.contraste-alto) .fn-bm-abrir, body:not(.oscuro):not(.contraste-alto) .fn-bm-texto b { color: var(--texto); }
+body:not(.oscuro):not(.contraste-alto) .fn-bm-marca { color: #c62f24; }
+body:not(.oscuro):not(.contraste-alto) .fn-bm-texto { color: var(--gris); }
+body:not(.oscuro):not(.contraste-alto) .fn-bm-poster { background: rgba(28, 28, 30, .06); }
+body:not(.oscuro):not(.contraste-alto) .fn-bm-icono { background: rgba(28, 28, 30, .07); }
+body:not(.oscuro):not(.contraste-alto) .fn-bm-x { color: rgba(28, 28, 30, .8); }
+body:not(.oscuro):not(.contraste-alto) .fn-bm-x:hover, body:not(.oscuro):not(.contraste-alto) .fn-bm-abrir:hover .fn-bm-icono { background: rgba(28, 28, 30, .1); }
+body:not(.oscuro):not(.contraste-alto) .fn.minimizada :focus-visible { outline-color: var(--azul, #0a84ff); }

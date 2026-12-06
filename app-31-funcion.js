@@ -108,6 +108,8 @@
       f = { titulo: p.titulo, inicio: ahora.getTime(), fin: ahora.getTime() + min * 60000, min: min, ep: ep };
       if (!ep && !serie(p) && typeof estadoDe === "function" && estadoDe(p).vista) f.otraVez = true;
       guardar(CLAVE, f);
+      // Tu Hoy se pone al día (con una función en curso no hay «Sigue tu maratón» ni «¿Terminaste…?»)
+      if (window.TuHoy && TuHoy.pintar) { try { TuHoy.pintar(); } catch (e) {} }
     }
     terminada = null;
     pintarTarjeta();
@@ -366,6 +368,8 @@
     if (!p) { terminada = null; cerrarPantalla(); return; }
     claveCuerpo = "";
     const sig = t.ep ? siguienteEp(p) : null;
+    // En un maratón (app-39): al terminar una película, la siguiente
+    const mar = !t.ep && window.Maraton ? Maraton.despues(t.titulo) : null;
     let html;
     if (sinEpisodio(t)) {
       html =
@@ -385,17 +389,29 @@
           (sig ? '<button type="button" class="fn-boton fn-principal" data-fn="siguiente">Ver el siguiente</button>' : "") +
           '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Listo</button>' +
         '</div>';
+    } else if (mar && mar.siguiente) {
+      const pausa = mar.pausa ? (mar.pausa.tipo === "descanso" ? "descanso de " : mar.pausa.tipo === "cena" ? "pausa para cenar de " : "pausa para comer de ") + mar.pausa.min + "\u00a0min" : "";
+      html =
+        '<p class="fn-fin" aria-hidden="true">Fin</p>' +
+        '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">Sigue «' + escH(mar.siguiente.titulo) + '»</h2>' +
+        '<p class="fn-horario">«' + escH(p.titulo) + '» quedó en tus vistas. Película ' + mar.pos + ' de ' + mar.total + ' del maratón' + (pausa ? '; antes, ' + escH(pausa) : "") + '.</p>' +
+        '<div class="fn-pie">' +
+          '<button type="button" class="fn-boton fn-principal" data-fn="maratonSiguiente">Ver la siguiente</button>' +
+          // «Más tarde»: para la pausa; Tu Hoy guarda «Sigue tu maratón» hasta que vuelvas
+          '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Más tarde</button>' +
+          '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="maratonTerminar">Terminar aquí</button>' +
+        '</div>';
     } else if (t.otraVez && Number((M()[p.titulo] || {}).estrellas) > 0) {
       html =
         '<p class="fn-fin" aria-hidden="true">Fin</p>' +
         '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">Volviste a ver «' + escH(p.titulo) + '»</h2>' +
-        '<p class="fn-horario">La fecha de hoy quedó en tu diario.</p>' +
+        '<p class="fn-horario">' + (mar && mar.completo ? "¡Maratón completo: " + mar.total + " películas! " : "") + 'La fecha de hoy quedó en tu diario.</p>' +
         '<div class="fn-pie"><button type="button" class="fn-boton fn-principal" data-fn="cerrarFin">Listo</button></div>';
     } else {
       html =
         '<p class="fn-fin" aria-hidden="true">Fin</p>' +
         '<h2 class="fn-titulo" id="fnTitulo" tabindex="-1">¿Qué te pareció «' + escH(p.titulo) + '»?</h2>' +
-        '<p class="fn-horario">Quedó en tus vistas. Estela te ayuda a escribir tu reseña.</p>' +
+        '<p class="fn-horario">' + (mar && mar.completo ? "¡Maratón completo: " + mar.total + " películas! " : "") + 'Quedó en tus vistas. Estela te ayuda a escribir tu reseña.</p>' +
         '<div class="fn-pie">' +
           '<button type="button" class="fn-boton fn-principal" data-fn="contar">Contar ahora</button>' +
           '<button type="button" class="fn-boton fn-sec fn-ancho" data-fn="cerrarFin">Mañana</button>' +
@@ -509,11 +525,14 @@
     volverFoco();
   }
 
+  // Al cerrar la última película de un maratón (app-39), el maratón termina
+  function maratonCompleto() { if (window.Maraton) Maraton.revisar(); }
+
   function alClic(e) {
     const b = e.target.closest("[data-fn]");
     if (!b) return;
     const f = actual(), accion = b.dataset.fn;
-    if (accion === "minimizar") { if (terminada) { terminada = null; cerrarPantalla(); return; } minimizar(); return; }
+    if (accion === "minimizar") { if (terminada) { terminada = null; cerrarPantalla(); maratonCompleto(); return; } minimizar(); return; }
     if (accion === "agrandar") { agrandar(); return; }
     if (accion === "quitar") { cerrarPantalla(); return; }
     if (accion === "ver") {
@@ -526,7 +545,10 @@
     if (accion === "termine" && f) {
       quitarPelicula();
       marcarVista(f);
+      if (!f.ep && window.Maraton) Maraton.terminada(f.titulo);
       guardar(CLAVE, null);
+      // Tu Hoy se pone al día detrás: sin el «¿Terminaste…?» y, en un maratón, con «Sigue tu maratón»
+      if (window.TuHoy && TuHoy.pintar) { try { TuHoy.pintar(); } catch (e) {} }
       terminada = { titulo: f.titulo, ep: f.ep, otraVez: !!f.otraVez };
       pintarTarjeta(); temaPeli();
       pintarFin();
@@ -543,6 +565,7 @@
     if (accion === "contar") {
       const t = terminada; terminada = null;
       cerrarPantalla();
+      maratonCompleto();
       if (t && window.EstelaCritica) setTimeout(() => EstelaCritica.abrir(t.titulo), 280);
       return;
     }
@@ -552,13 +575,26 @@
       if (p) empezar(p);
       return;
     }
+    if (accion === "maratonSiguiente") {
+      const mar = terminada && window.Maraton ? Maraton.despues(terminada.titulo) : null;
+      terminada = null;
+      if (mar && mar.siguiente) empezar(mar.siguiente);
+      return;
+    }
+    if (accion === "maratonTerminar") {
+      if (window.Maraton) Maraton.terminar();
+      if (window.TuHoy && TuHoy.pintar) { try { TuHoy.pintar(); } catch (e) {} }
+      pintarFin();
+      const t = raiz.querySelector(".fn-titulo"); if (t) t.focus({ preventScroll: true });
+      return;
+    }
     if (accion === "capitulos") {
       const t = terminada; terminada = null;
       cerrarPantalla();
       if (t && window.seriesApi) setTimeout(() => seriesApi.abrir(t.titulo), 280);
       return;
     }
-    if (accion === "cerrarFin") { terminada = null; cerrarPantalla(); }
+    if (accion === "cerrarFin") { terminada = null; cerrarPantalla(); maratonCompleto(); }
   }
 
   /* =================== «En función» en Inicio =================== */

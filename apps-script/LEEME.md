@@ -20,7 +20,7 @@ Los dos archivos van en el **mismo proyecto de Apps Script**, el que ya tienes l
 
 ## Qué cambia en tu hoja
 
-- **Hoja principal:** al final aparecen las columnas `fondo`, `logo`, `donde_ver`, `donde_ver_link`, `calificacion_tmdb`, `clasificacion` y `tmdb_revision` (la fecha en que se revisó cada fila).
+- **Hoja principal:** al final aparecen las columnas `fondo`, `logo`, `donde_ver`, `donde_ver_link`, `calificacion_tmdb`, `clasificacion`, `etiquetas` (las palabras clave de TMDB, en inglés; la app las usa para saber el tono de cada título) y `tmdb_revision` (la fecha en que se revisó cada fila).
 - **Pestaña `series`:** se suman `estado_serie`, `proximo_episodio`, `proximo_episodio_info`, `ultimo_episodio`, `ultimo_episodio_info` y `revisada`.
 - **Pestaña `episodios`:** se cargan los capítulos que falten, con su fecha de estreno, también los de temporadas nuevas.
 - **Pestaña nueva `actores`:** la filmografía más conocida de cada actor que sale en 2 o más de tus títulos (o que protagoniza alguno).

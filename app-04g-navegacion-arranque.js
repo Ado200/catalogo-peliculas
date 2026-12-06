@@ -673,7 +673,6 @@ window.addEventListener("load", () => {
   $("parejaBtn").addEventListener("click", alternarModoPareja);
   $("diario").addEventListener("click", abrirDiario);
   $("nocheTema").addEventListener("click", nocheTematica);
-  $("maraton").addEventListener("click", abrirMaraton);
   $("sorpresa").addEventListener("click", abrirSorpresa);
   $("votarPareja").addEventListener("click", abrirVotacionPareja);
   $("animoBtn").addEventListener("click", abrirAnimo);
@@ -723,8 +722,9 @@ window.addEventListener("load", () => {
 
   $("clasificar").addEventListener("click", abrirClasificador);
   $("clasCerrar").addEventListener("click", cerrarClasificador);
-  $("clasIzq").addEventListener("click", () => clasAccion("izq"));
-  $("clasDer").addEventListener("click", () => clasAccion("der"));
+  $("clasIzq").addEventListener("click", () => decidir("izq"));
+  $("clasDer").addEventListener("click", () => decidir("der"));
+  $("clasArriba").addEventListener("click", () => decidir("arriba"));
   $("clasDeshacer").addEventListener("click", clasDeshacer);
 
   $("toggleSalud").addEventListener("click", () => {

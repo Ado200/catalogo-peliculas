@@ -576,31 +576,31 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
   const ANIMO_PIDE = /quiero algo|algo que|dame algo|recomiend|sugier|propon|necesito algo|algo para|que veo|pon algo/;
   const ANIMO_SIENTE = /\b(estoy|me siento|siento|ando|me encuentro|me pone|me pongo|me acuerdo|me recuerdo|extrano|me da)\b/;
   const EMOCIONES = [
-    { tipo: "triste", razon: "para acompañarte con algo amable", re: /triste|tristeza|bajon|melancol|deprim|llorar|mala racha|dia gris/, gen: ["comedia", "animacion", "familia", "drama"],
+    { tipo: "triste", tono: "consuelo", razon: "para acompañarte con algo amable", re: /triste|tristeza|bajon|melancol|deprim|llorar|mala racha|dia gris/, gen: ["comedia", "animacion", "familia", "drama"],
       intros: ["Ay, lo siento. Cuando el ánimo anda bajito, conviene algo que abrace un poco.", "Lamento que estés así. Vamos a buscarte algo amable, sin prisa."],
       charla: "Lamento que estés así. ¿Quieres que te proponga algo para acompañarte un rato, o prefieres contarme qué pasó?" },
-    { tipo: "cansado", razon: "para desconectarte sin pensar mucho", re: /cansad|agotad|estresad|estres|rendid|dia pesado|muy pesado/, gen: ["comedia", "animacion", "familia"],
+    { tipo: "cansado", tono: "tranquilo", razon: "para desconectarte sin pensar mucho", re: /cansad|agotad|estresad|estres|rendid|dia pesado|muy pesado/, gen: ["comedia", "animacion", "familia"],
       intros: ["Qué día tan pesado. Lo mejor es algo que te deje descansar la cabeza.", "Te entiendo: a veces solo toca desconectarse un rato."],
       charla: "Qué cansancio. ¿Te propongo algo ligero para desconectarte, o prefieres platicar un poco?" },
-    { tipo: "aburrido", razon: "para sacudirte el aburrimiento", re: /aburrid|aburrir|sin ganas|nada que hacer/, gen: ["accion", "aventura", "suspenso", "ciencia"],
+    { tipo: "aburrido", tono: "emocionado", razon: "para sacudirte el aburrimiento", re: /aburrid|aburrir|sin ganas|nada que hacer/, gen: ["accion", "aventura", "suspenso", "ciencia"],
       intros: ["Ese aburrimiento se quita rápido. Mira qué te propongo:", "Vamos a sacudir ese aburrimiento:"],
       charla: "Ese aburrimiento tiene cura. ¿Quieres algo intenso o algo divertido?" },
-    { tipo: "solo", razon: "para hacerte compañía", re: /me siento solo|me siento sola|estoy solo|estoy sola|soledad/, gen: ["comedia", "romance", "familia", "animacion"],
+    { tipo: "solo", tono: "consuelo", razon: "para hacerte compañía", re: /me siento solo|me siento sola|estoy solo|estoy sola|soledad/, gen: ["comedia", "romance", "familia", "animacion"],
       intros: ["Una buena película también puede hacer compañía. Te propongo algo para sentirte acompañado:"],
       charla: "Me alegra que me lo cuentes. ¿Quieres que te proponga algo para acompañarte un rato?" },
-    { tipo: "feliz", razon: "para mantener esa buena vibra", re: /estoy feliz|me siento feliz|contento|contenta|emocionad|de buen humor|de buen animo/, gen: ["comedia", "aventura", "musical", "animacion"],
+    { tipo: "feliz", tono: "reir", razon: "para mantener esa buena vibra", re: /estoy feliz|me siento feliz|contento|contenta|emocionad|de buen humor|de buen animo/, gen: ["comedia", "aventura", "musical", "animacion"],
       intros: ["¡Qué buena vibra! Vamos a mantenerla:"],
       charla: "¡Qué gusto leer eso! ¿Quieres que la celebremos con una peli?" },
-    { tipo: "nervioso", razon: "para distraerte sin asustarte", re: /nervios|ansios|ansiedad|preocupad|angustia|alterad/, gen: ["comedia", "animacion", "familia"],
+    { tipo: "nervioso", tono: "consuelo", razon: "para distraerte sin asustarte", re: /nervios|ansios|ansiedad|preocupad|angustia|alterad/, gen: ["comedia", "animacion", "familia"],
       intros: ["Respira un poco. Vamos con algo que te distraiga sin asustarte:"],
       charla: "Respira un poco. ¿Quieres algo tranquilo para distraerte?" },
     { tipo: "nostalgia", razon: "por su sabor a recuerdos", re: /nostalg|extrano a|extrano mi|recuerdos|de nino|de nina|de chico|de chica|cuando era/, gen: ["drama", "romance", "familia", "comedia"], anioMax: 2005,
       intros: ["La nostalgia tiene su encanto. Te propongo algo con sabor a recuerdos:"],
       charla: "La nostalgia puede ser muy bonita. ¿Quieres que te proponga algo de esos recuerdos?" },
-    { tipo: "consuelo", razon: "para arroparte un rato", re: /abrace|abrazo|abrazar|consol|arrop|reconfort|algo tierno|me cuide|cuidarme/, gen: ["comedia", "animacion", "familia", "drama"],
+    { tipo: "consuelo", tono: "consuelo", razon: "para arroparte un rato", re: /abrace|abrazo|abrazar|consol|arrop|reconfort|algo tierno|me cuide|cuidarme/, gen: ["comedia", "animacion", "familia", "drama"],
       intros: ["Claro, algo que abrace un poco:", "Va, algo tierno para arroparte:"],
       charla: "Claro, te acompaño. ¿Quieres que te proponga algo tierno para arroparte un rato?" },
-    { tipo: "dolor", razon: "porque a veces una historia ayuda a desahogarse", re: /corazon roto|me dejo|termine con|termino conmigo|desamor|ruptura|me engano/, gen: ["drama", "romance", "comedia"],
+    { tipo: "dolor", tono: "melancolico", razon: "porque a veces una historia ayuda a desahogarse", re: /corazon roto|me dejo|termine con|termino conmigo|desamor|ruptura|me engano/, gen: ["drama", "romance", "comedia"],
       intros: ["Lamento que estés pasando por eso. A veces una historia ayuda a sacar lo que duele:"],
       charla: "Lamento que te sientas así. ¿Quieres que te proponga algo para desahogarte viendo una historia?" }
   ];
@@ -634,16 +634,32 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
     return partes.length ? partes.join("; ") : "aún sin gustos claros";
   }
 
-  function emocionEncaja(p, e) {
+  // El tono de cada título (app-38): «estoy triste» pide algo que abrace (tierno o divertido, nada
+  // oscuro ni que duela), no cualquier drama.
+  // Devuelve null si no hay tono para decidir (entonces se usa el género)
+  function encajaTono(p, animo) {
+    if (!animo || !window.Tono) return null;
+    const r = Tono.rasgos(p);
+    if (!r) return null;
+    if (animo === "miedo") return r.oscura >= .55;
+    if ((animo === "tranquilo" || animo === "consuelo") && r.oscura >= .4) return false;
+    return Tono.encaje(p, animo) >= (animo === "consuelo" ? .55 : .5);
+  }
+
+  function emocionEncaja(p, e, soloGenero) {
+    const anioOk = !e.anioMax || (Number(p["año"]) && Number(p["año"]) <= e.anioMax);
+    const tono = soloGenero ? null : encajaTono(p, e.tono);
+    if (tono !== null) return anioOk && tono;
     const gens = generosDe(p).map(g => normalizarChat(g));
     const genOk = gens.some(g => e.gen.some(x => g.includes(x)));
-    const anioOk = !e.anioMax || (Number(p["año"]) && Number(p["año"]) <= e.anioMax);
     return genOk && anioOk;
   }
 
   function sugerenciaEmocional(e) {
     const filtro = p => emocionEncaja(p, e);
-    const texto = sugerirLocal(filtro, 2, e.razon) || sugerirLocal(p => emocionEncaja(p, Object.assign({}, e, { anioMax: null })), 2, e.razon) || sugerirLocal(null, 2, e.razon);
+    const sinAnio = Object.assign({}, e, { anioMax: null });
+    const texto = sugerirLocal(filtro, 2, e.razon) || sugerirLocal(p => emocionEncaja(p, sinAnio), 2, e.razon) ||
+      sugerirLocal(p => emocionEncaja(p, sinAnio, true), 2, e.razon) || sugerirLocal(null, 2, e.razon);
     ultimoFiltro = filtro;
     if (!texto) return "Ya te propuse todo lo que encaja con tu lista. Marca algunas más como vistas y afino las sugerencias.";
     return elegir(e.intros) + "\n\n" + texto + "\n\n¿Cuál te late?";
@@ -812,8 +828,18 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
 
   function sugerirLocal(filtro, n = 2, razonFija = null) {
     const perfil = perfilGustos();
-    const candidatos = Nucleo.datos.peliculas()
-      .filter(p => !estadoDe(p).vista && !(Nucleo.datos.marcas()[p.titulo] || {}).descartada && !sesionSugeridas.has(p.titulo) && (!filtro || filtro(p)))
+    const todas = Nucleo.datos.peliculas();
+    const hoy = typeof hoyLocalISO === "function" ? hoyLocalISO() : new Date().toISOString().slice(0, 10);
+    const estrenada = p => { const f = String(p.estreno || "").slice(0, 10); return !(/^\d{4}-\d{2}-\d{2}$/.test(f) && f > hoy); };
+    // En una saga va primero la anterior: no propone «Parte tres» si no has visto la dos
+    const enOrden = p => {
+      const o = Number(p.saga_orden);
+      if (!p.saga || !(o > 1)) return true;
+      const previa = todas.find(x => x.saga === p.saga && Number(x.saga_orden) === o - 1);
+      return !previa || !!estadoDe(previa).vista;
+    };
+    const candidatos = todas
+      .filter(p => !estadoDe(p).vista && !(Nucleo.datos.marcas()[p.titulo] || {}).descartada && !sesionSugeridas.has(p.titulo) && estrenada(p) && enOrden(p) && (!filtro || filtro(p)))
       .map(p => ({ p, s: puntuar(p, perfil) }))
       .sort((a, b) => b.s - a.s);
     if (!candidatos.length) return null;
@@ -825,12 +851,12 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
   }
 
   const animosLocal = [
-    { re: /triste|melancolic|deprim|bajon|llorar/, gen: ["animacion", "comedia", "familia", "drama"], intro: "Para ese ánimo, algo que abrace un poco:" },
-    { re: /aburrid|flojo|sin ganas/, gen: ["accion", "aventura", "ciencia ficcion", "suspenso"], intro: "Para sacudirte el aburrimiento:" },
-    { re: /miedo|susto|escalof/, gen: ["terror", "suspenso"], intro: "Si buscas que se te pare el corazón:" },
+    { re: /triste|melancolic|deprim|bajon|llorar/, tono: "consuelo", gen: ["animacion", "comedia", "familia", "drama"], intro: "Para ese ánimo, algo que abrace un poco:" },
+    { re: /aburrid|flojo|sin ganas/, tono: "emocionado", gen: ["accion", "aventura", "ciencia ficcion", "suspenso"], intro: "Para sacudirte el aburrimiento:" },
+    { re: /miedo|susto|escalof/, tono: "miedo", gen: ["terror", "suspenso"], intro: "Si buscas que se te pare el corazón:" },
     { re: /romant|enamorad|pareja|cita/, gen: ["romance", "comedia romantica", "drama"], intro: "Para una noche romántica:" },
-    { re: /relaj|tranquil|cansad|estresad/, gen: ["comedia", "animacion", "familia"], intro: "Para desconectar sin pensar mucho:" },
-    { re: /feliz|contento|emocionad|alegr/, gen: ["comedia", "aventura", "musical"], intro: "Para mantener esa energía:" }
+    { re: /relaj|tranquil|cansad|estresad/, tono: "tranquilo", gen: ["comedia", "animacion", "familia"], intro: "Para desconectar sin pensar mucho:" },
+    { re: /feliz|contento|emocionad|alegr/, tono: "reir", gen: ["comedia", "aventura", "musical"], intro: "Para mantener esa energía:" }
   ];
 
   function respuestaSugerencia(intro, filtro, razon = null) {
@@ -1047,7 +1073,11 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
     }
     const animo = animosLocal.find(a => a.re.test(n));
     if (animo) {
-      return respuestaSugerencia(animo.intro, p => generosDe(p).some(g => animo.gen.some(x => normalizarChat(g).includes(x))), "para este momento");
+      const porGenero = p => generosDe(p).some(g => animo.gen.some(x => normalizarChat(g).includes(x)));
+      const porTono = p => { const t = encajaTono(p, animo.tono); return t === null ? porGenero(p) : t; };
+      // Si con el tono ya no queda nada sin ver, se vuelve al género
+      const hayTono = Nucleo.datos.peliculas().some(p => !estadoDe(p).vista && !(Nucleo.datos.marcas()[p.titulo] || {}).descartada && porTono(p));
+      return respuestaSugerencia(animo.intro, hayTono ? porTono : porGenero, "para este momento");
     }
     const generoTexto = [...new Set(Nucleo.datos.peliculas().flatMap(p => generosDe(p)))].find(g => n.includes(normalizarChat(g)));
     if (generoTexto) {
@@ -1593,15 +1623,37 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
     if (a.tipo === "maraton") return proponerMaratonIA(a.titulos);
   }
 
-  // La IA arma la noche: se confirma antes de poner la primera en la sala
+  // La IA arma la noche: con dos o más, es un maratón con horas y pausas (app-39) que se abre en el Oráculo
   function proponerMaratonIA(titulos) {
     const films = (titulos || []).map(t => Nucleo.datos.peliculas().find(p => p.titulo === t)).filter(Boolean).slice(0, 5);
     if (!films.length) { burbuja("No encontré esas películas en tu catálogo.", "error"); return; }
-    const lista = films.map(f => "• " + f.titulo + " (" + minutos(f) + " min)").join("\n");
+    const conDuracion = films.filter(f => minutos(f) > 0);
+    if (conDuracion.length >= 2 && window.Maraton && window.Oraculo) {
+      ofrecerMaraton(conDuracion.map(f => f.titulo), plan => "Te armé esta noche: " + plan.items.length + " películas, de las " + horaMaraton(plan.inicio) + " a las " + horaMaraton(plan.fin));
+      return;
+    }
+    const lista = films.map(f => "• " + f.titulo + (minutos(f) ? " (" + minutos(f) + " min)" : "")).join("\n");
     preguntarConfirmacion("Te armé esta noche:\n\n" + lista + "\n\n¿Empezamos con «" + films[0].titulo + "»?", "Ver película", () => {
       if (window.ModoFuncion) ModoFuncion.ver(films[0]);
       else abrirDetalle(films[0]);
     });
+  }
+
+  // El maratón, hora por hora (con descansos y la pausa para cenar), y la opción de abrirlo
+  // en el Oráculo para empezarlo, cambiar alguna o agregarlo al calendario
+  // (con la hora como la muestran el Oráculo y Tu Hoy: «6:00 p.m.»)
+  const horaMaraton = d => d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+  function ofrecerMaraton(titulos, intro) {
+    const plan = Maraton.planear({ titulos });
+    const PAUSA = { descanso: "Descanso", cena: "Pausa para cenar", comida: "Pausa para comer" };
+    const lineas = [];
+    plan.items.forEach(x => {
+      lineas.push(horaMaraton(x.inicio) + " · " + x.titulo + " (" + x.min + " min)");
+      if (x.pausa) lineas.push(horaMaraton(x.fin) + " · " + PAUSA[x.pausa.tipo] + " (" + x.pausa.min + " min)");
+    });
+    lineas.push(horaMaraton(plan.fin) + " · Fin del maratón");
+    preguntarConfirmacion(intro(plan) + ":\n\n" + lineas.join("\n") + "\n\n¿Lo abro para empezarlo o agregarlo a tu calendario?", "Abrir el maratón",
+      () => Oraculo.abrir({ modo: "maraton", titulos: plan.items.map(x => x.titulo) }));
   }
 
   function proponerMarca(titulo, estado) {
@@ -2026,6 +2078,20 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
       const tema = /terror|miedo|suspenso/.test(nt) ? "terror" : /animacion|animada/.test(nt) ? "animacion" : /comedia|reir|risas/.test(nt) ? "comedia" : "libre";
       const plan = planearNoche(mins, tema, "");
       if (plan.error) { burbuja(plan.error, "ia"); return; }
+      // Dos o más: el maratón de verdad (orden de saga, descansos, cena y hora de término)
+      if (plan.secuencia.length >= 2 && window.Maraton && window.Oraculo) {
+        ofrecerMaraton(plan.secuencia.map(x => x.p.titulo), mar => "Te armé un maratón de " + mar.items.length + " películas" +
+          (tema !== "libre" ? " de " + tema : "") + ", de las " + horaMaraton(mar.inicio) + " a las " + horaMaraton(mar.fin));
+        return;
+      }
+      if (plan.secuencia.length === 1) {
+        const una = plan.secuencia[0];
+        preguntarConfirmacion("En ese tiempo cabe una sola" + (tema !== "libre" ? " de " + tema : "") + ": «" + una.p.titulo + "» (" + una.m + " min). ¿La pongo en la sala?", "Ver película", () => {
+          if (window.ModoFuncion) ModoFuncion.ver(una.p);
+          else abrirDetalle(una.p);
+        });
+        return;
+      }
       const ahora = new Date();
       ahora.setMinutes(Math.ceil(ahora.getMinutes() / 5) * 5, 0, 0);
       const cursor = new Date(ahora.getTime());
@@ -2035,8 +2101,7 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
         return horaTexto(ini) + " · " + x.p.titulo + " (" + x.m + " min)";
       });
       burbuja("Te armé una noche de " + plan.secuencia.length + (plan.secuencia.length === 1 ? " película" : " películas") +
-        (tema !== "libre" ? " de " + tema : "") + ", empezando a las " + horaTexto(ahora) + ":\n\n" + lineas.join("\n") +
-        "\n\nPara verla con pantalla completa, abre Maratón y toca Empezar.", "ia");
+        (tema !== "libre" ? " de " + tema : "") + ", empezando a las " + horaTexto(ahora) + ":\n\n" + lineas.join("\n"), "ia");
       return;
     }
     if (/como me llamo|cual es mi nombre|sabes mi nombre|sabes como me llamo/.test(nt)) {

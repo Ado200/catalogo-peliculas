@@ -126,7 +126,9 @@
   function renderNoche(L) {
     const { elegidas, usado } = planNoche(L);
     const ini = new Date();
-    ini.setMinutes(Math.ceil(ini.getMinutes() / 5) * 5, 0, 0);
+    // De día se planea la noche: desde las 9, igual que «Planea tu noche» de Tu Hoy (app-27)
+    if (ini.getHours() >= 5 && ini.getHours() < 18) ini.setHours(21, 0, 0, 0);
+    else ini.setMinutes(Math.ceil(ini.getMinutes() / 5) * 5, 0, 0);
     let t = ini.getTime();
     const botones = [60, 120, 180].map(m =>
       '<button type="button" class="ia-pastilla' + (m === minutosNoche ? ' activa' : '') + '" data-noche="' + m + '">' + (m / 60) + ' h</button>').join("");

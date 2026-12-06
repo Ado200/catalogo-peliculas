@@ -11,7 +11,8 @@
     "estilos-escritorio.css",
     "estilos-memoria.css",
     "estilos-plataforma.css",
-    "estilos-datos.css"
+    "estilos-datos.css",
+    "estilos-mapa.css"
   ],
   "codigo": [
     "app-00-nucleo.js",
@@ -82,6 +83,9 @@
     "app-25-estela-voz.js",
     "app-26-ficha-cine.js",
     "app-27-tu-hoy.js",
+    "app-38-tono.js",
+    "app-39-maraton.js",
+    "app-40-mapa-mundo.js",
     "app-28-oraculo.js",
     "app-29-cerebro.js",
     "app-30-adn-critica.js",

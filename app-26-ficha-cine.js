@@ -51,6 +51,7 @@
     reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     rayo: '<path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/>',
     hoja: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/>',
+    onda: '<path d="M3 12c2.2-4.5 4.8-4.5 7 0s4.8 4.5 7 0c.9-1.8 1.9-2.9 3-3.3"/>',
     enlace: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     historia: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M12 8.4l1.1 2.3 2.5.3-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.3z"/>',
     boleto: '<path d="M3.5 9V6.8a1.3 1.3 0 0 1 1.3-1.3h14.4a1.3 1.3 0 0 1 1.3 1.3V9a3 3 0 0 0 0 6v2.2a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3V15a3 3 0 0 0 0-6z"/><path d="M14.5 6v2.2M14.5 10.9v2.2M14.5 15.8V18"/>',
@@ -295,9 +296,13 @@
     // Coincidencia con tus gustos (app-29), solo en lo que aún no ves
     const fr = !estadoDe(p).vista && window.Cerebro ? Cerebro.frase(p) : null;
     if (fr && fr.pct >= 55) partes.push(icono("corazon", 16) + '<b class="fc-afinidad">' + fr.pct + ' % para ti</b>' + (fr.texto ? '<span class="fc-afinidad-razon">: ' + esc(fr.texto) + '</span>' : ''));
-    const tono = typeof intensidadMaraton === "function" ? intensidadMaraton(p) : 2;
-    if (tono === 1) partes.push(icono("hoja", 16) + "Ligera, para relajarte");
-    if (tono === 3) partes.push(icono("rayo", 16) + "Intensa: mejor con tiempo");
+    // Su tono (app-38): «Tierna y divertida, para relajarte», «Intensa y oscura: mejor con tiempo»
+    const nivel = typeof intensidadMaraton === "function" ? intensidadMaraton(p) : 2;
+    const tono = window.Tono ? Tono.describir(p) : "";
+    const Tono1 = tono ? esc(tono.charAt(0).toUpperCase() + tono.slice(1)) : "";
+    if (nivel === 1) partes.push(icono("hoja", 16) + (Tono1 ? Tono1 + ", para relajarte" : "Ligera, para relajarte"));
+    else if (nivel === 3) partes.push(icono("rayo", 16) + (Tono1 ? Tono1 + ": mejor con tiempo" : "Intensa: mejor con tiempo"));
+    else if (Tono1) partes.push(icono("onda", 16) + Tono1);
     return '<p class="fc-decidir dato-decidir fc-anim" style="--fc-i:5"' + (partes.length ? '' : ' hidden') + '>' +
       partes.map(x => '<span>' + x + '</span>').join("") + '</p>';
   }
@@ -1000,10 +1005,31 @@
       '<div class="capsula-stats"><div><b>' + vistas.length + '</b><span>funciones</span></div>' +
       '<div><b>' + paises.size + '</b><span>' + (paises.size === 1 ? 'país' : 'países') + '</span></div>' +
       '<div><b>' + Math.round(minutosTotal / 60) + ' h</b><span>de cine</span></div></div>' +
+      (window.MapaMundo && paises.size ? '<h4>Tu mapa</h4><div class="mm-pasaporte" data-fc-mapa></div>' +
+        '<p class="mm-pie"><span>Cada país que visitas con el cine se pinta.</span><button type="button" data-fc-viaje>Mapa de viaje</button></p>' : '') +
       (sellos ? '<h4>Sellos</h4><div class="fc-sellos">' + sellos + '</div>' : '') +
       '<h4>Tus boletos</h4><div class="fc-talones">' + boletos + '</div>');
     const v = document.getElementById("fcPasaporte");
+    // El mapa del mundo (app-40): los países de tus sellos, pintados; al tocar uno se abre en «Mapa de viaje»
+    const cajaMapa = v && v.querySelector("[data-fc-mapa]");
+    if (cajaMapa) {
+      const estados = {};
+      paises.forEach((n, nombre) => { const c = typeof codigoPais === "function" ? codigoPais(nombre) : ""; if (c) estados[c] = "visto"; });
+      const visitados = Object.keys(estados).length;
+      MapaMundo.dibujar(cajaMapa, {
+        estados,
+        etiqueta: "Mapa del mundo con " + visitados + (visitados === 1 ? " país visitado" : " países visitados") + " con el cine.",
+        info: c => {
+          if (!estados[c]) return "Aún sin sello";
+          const n = [...paises.entries()].filter(([nombre]) => codigoPais(nombre) === c).reduce((s, [, k]) => s + k, 0);
+          return n + (n === 1 ? " función" : " funciones");
+        },
+        alTocar: c => { if (estados[c] && typeof abrirMapaViaje === "function") { v.remove(); abrirMapaViaje(c); } },
+        sinMapa: "Tus sellos están abajo."
+      });
+    }
     if (v) v.addEventListener("click", e => {
+      if (e.target.closest("[data-fc-viaje]")) { v.remove(); if (typeof abrirMapaViaje === "function") abrirMapaViaje(); return; }
       const b = e.target.closest("[data-fc-abrir]");
       if (!b) return;
       const p = Nucleo.datos.peliculas().find(x => x.titulo === b.dataset.fcAbrir);

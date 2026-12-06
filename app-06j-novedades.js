@@ -4,6 +4,16 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "oraculo-juegos-mapa", titulo: "Torneo de 8, maratón de verdad y tu mapa del mundo", items: [
+      "Tu Hoy cambia con la hora: de día te ayuda a planear la noche (apártala y agrégala a tu calendario), de noche te da tu función y a la mañana siguiente te pregunta qué te pareció, con estrellas.",
+      "Estela resume tu día en una frase: el clima, tus planes con alguien, el estreno de tu saga o cómo va tu maratón.",
+      "El Oráculo hace un torneo de 8, como un Mundial: cuartos, semifinales y final. «Atrás» deshace el último partido y la ganadora dice a quién le ganó.",
+      "Maratón de verdad: respeta el orden de cada saga, pone descansos y una pausa para cenar, te dice a qué hora termina cada película y lo agregas a tu calendario. Al terminar una, la sala te ofrece la siguiente.",
+      "El ánimo entiende el tono de cada película: «Quiero reír» trae lo divertido de verdad, y la ficha te dice si es tierna, intensa o para pensar.",
+      "Clasificar es un juego: desliza a la derecha para pendientes, a la izquierda para descartar y hacia arriba para verla con alguien. Vibra al decidir, lleva tu racha y celebra tu récord.",
+      "Mapa de viaje con un mapa del mundo de verdad: tus países se pintan según lo que viste. Tu Pasaporte de cine también muestra tu mapa.",
+      "Con el tema claro, todo es claro: el Oráculo, Tu Hoy y tu memoria de cine ya no se quedan oscuros."
+    ] },
     { id: "ver-pelicula", titulo: "«Ver película» ahora sí pone la película", items: [
       "Un solo botón, «Ver película», igual en la ficha, en Tu Hoy y en el Oráculo: abre la sala con tu película puesta y te dice a qué hora termina.",
       "Toca «×» para volver a la app: la película sigue en una barra abajo. Tócala para regresar donde ibas.",

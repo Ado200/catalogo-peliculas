@@ -879,7 +879,8 @@
     for (let dia = 1; dia <= diasMes; dia++) {
       const iso = dv.mes + "-" + String(dia).padStart(2, "0");
       const lista = mapa.get(iso) || [];
-      const esHoy = iso === hoy ? " hoy" : "";
+      // «dv-hoy» y no «hoy»: .hoy es la tarjeta vieja de Inicio (estilos.css) y encogía la celda
+      const esHoy = iso === hoy ? " dv-hoy" : "";
       if (!lista.length) { celdas += '<span class="dv-dia' + esHoy + (iso > hoy ? " futuro" : "") + '" aria-hidden="true"><b>' + dia + '</b></span>'; continue; }
       const r = lista[0];
       celdas += '<button type="button" class="dv-dia con' + esHoy + (dv.dia === iso ? " elegido" : "") + '" data-me="dia" data-f="' + iso + '" aria-pressed="' + (dv.dia === iso) + '"' +

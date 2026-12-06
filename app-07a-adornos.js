@@ -115,8 +115,18 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 
 /* --- bloque 20 --- */
-// Ligeras primero, después las intensas y al final las tranquilas
+// 1 = ligera, 2 = en medio, 3 = intensa. Con el tono de cada título (app-38: su historia, no
+// solo su género); sin él, por género. En el maratón: ligeras primero, luego intensas y al final las tranquilas
 function intensidadMaraton(p) {
+  const r = window.Tono ? Tono.rasgos(p) : null;
+  if (r) {
+    // Lo pesado suma: una comedia con suspenso y drama («Parásitos») ya no es «para relajarte»
+    const pesados = [r.intensa, r.oscura, r.emotiva * .85].sort((a, b) => b - a);
+    const peso = pesados[0] + pesados[1] * .25, ligera = Math.max(r.divertida, r.tierna);
+    if (peso >= .55 && peso >= ligera) return 3;
+    if (ligera >= .55 && peso < .45) return 1;
+    return 2;
+  }
   const g = String(p.genero || "").toLowerCase();
   if (/animaci|familia|comedia|aventura/.test(g)) return 1;
   if (/terror|suspenso|crimen|accion|acción|thriller/.test(g)) return 3;
@@ -129,11 +139,13 @@ function horaTexto(d) {
 
 // Arma la noche (sin pintar nada): la usan la ventana del maratón y el chat
 function planearNoche(minutosPedidos, tema, dir) {
-  let base = pendientesNoVistas();
+  // Solo las que ya se estrenaron y, si son secuela, cuando ya viste la anterior (app-39)
+  const sePuede = p => !window.Maraton || Maraton.disponible(p);
+  let base = pendientesNoVistas().filter(sePuede);
   let aviso = "";
   if (!base.length) {
-    base = Nucleo.datos.peliculas().filter(p => !estadoDe(p).vista && !(Nucleo.datos.marcas()[p.titulo] || {}).descartada);
-    aviso = "No tienes pendientes, así que armo con películas que no has visto.";
+    base = Nucleo.datos.peliculas().filter(p => !estadoDe(p).vista && !(Nucleo.datos.marcas()[p.titulo] || {}).descartada && sePuede(p));
+    aviso = "No tienes pendientes que se puedan ver hoy, así que armo con otras que no has visto.";
   }
   base = base.filter(p => {
     const g = String(p.genero || "");
@@ -147,7 +159,8 @@ function planearNoche(minutosPedidos, tema, dir) {
   const pool = base.filter(p => !esSerie(p)).map(p => ({ p, m: minutos(p) })).filter(x => x.m > 0);
   if (!pool.length) return { error: "Ninguna de estas películas tiene duración escrita. Revisa la columna «duracion» de la hoja, por ejemplo «1 h 45 min»." };
 
-  const GAP = 10, MAX = 5;
+  // 15 min entre una y otra: el descanso del maratón (app-39)
+  const GAP = 15, MAX = 5;
   const { elegidas, total: usados } = armarLista({ pool, minutosMax: minutosPedidos, maximo: MAX, separacion: GAP });
   if (!elegidas.length) return { error: "Ninguna película cabe en " + minutosPedidos + " minutos. ¿Le subimos un poco al tiempo?" };
   const grupo = n => elegidas.filter(x => intensidadMaraton(x.p) === n);

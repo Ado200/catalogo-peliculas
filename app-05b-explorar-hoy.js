@@ -63,7 +63,7 @@ function ejecutarHerramienta(id) {
 
 const DESC_HERRAMIENTAS = {
   nocheTema: "Elige una pendiente del género que toca hoy.",
-  maraton: "Arma hasta 3 pendientes que quepan en el tiempo que tienes.",
+  maraton: "Arma la noche con horas, descansos y cena, en el orden de cada saga.",
   sorpresa: "Una película según duración, género o actor.",
   animoBtn: "Ordena el catálogo según cómo te sientes hoy.",
   mapaViaje: "Qué países has visitado con tus películas.",
