@@ -27,6 +27,25 @@ const SERIES_DEMO = {
   hecha: Date.now()
 };
 
+// Seis películas más, solo para las pruebas que las piden (abrir({ extra: MAS_PELICULAS })): con ellas hay ocho
+// por ver para el torneo, una saga de tres para el maratón y comedias para el ánimo
+const pelicula = (titulo, año, duracion, pais, genero, director, reparto, temas, saga, orden, estreno, sinopsis, tmdb, clasificacion) =>
+  [titulo, "Película", año, duracion, pais, genero, director, reparto, temas, saga, orden, estreno, sinopsis, "", "", "", "", "{}", "", "", "", tmdb, clasificacion];
+const MAS_PELICULAS = [
+  pelicula("Volver al futuro", "1985", "1h 56min", "EE. UU.", "Ciencia ficción, Comedia", "Robert Zemeckis", "Michael J. Fox, Christopher Lloyd",
+    "Viajes en el tiempo; Amistad", "Volver al futuro", "1", "1985-07-03", "Marty viaja a 1955 en un DeLorean.", "8.3", "A"),
+  pelicula("Volver al futuro II", "1989", "1h 48min", "EE. UU.", "Ciencia ficción, Comedia", "Robert Zemeckis", "Michael J. Fox, Christopher Lloyd",
+    "Viajes en el tiempo; Futuro", "Volver al futuro", "2", "1989-11-22", "Marty y Doc viajan a 2015.", "7.8", "A"),
+  pelicula("Volver al futuro III", "1990", "1h 58min", "EE. UU.", "Ciencia ficción, Western", "Robert Zemeckis", "Michael J. Fox, Christopher Lloyd",
+    "Viajes en el tiempo; Viejo Oeste", "Volver al futuro", "3", "1990-05-25", "Marty rescata a Doc en el Viejo Oeste.", "7.5", "A"),
+  pelicula("Perfect Days", "2023", "2h 4min", "Japón, Alemania", "Drama", "Wim Wenders", "Kōji Yakusho",
+    "Rutina; Tokio", "", "", "2023-12-21", "Hirayama limpia baños públicos en Tokio.", "7.7", "A"),
+  pelicula("Past Lives", "2023", "1h 46min", "EE. UU., Corea del Sur", "Drama, Romance", "Celine Song", "Greta Lee, Teo Yoo",
+    "Destino; Amor", "", "", "2023-06-02", "Dos amigos de la infancia se reencuentran.", "7.8", "B"),
+  pelicula("Anatomía de una caída", "2023", "2h 31min", "Francia", "Drama, Suspenso", "Justine Triet", "Sandra Hüller, Swann Arlaud",
+    "Juicio; Matrimonio", "", "", "2023-08-23", "Una escritora es juzgada por la muerte de su esposo.", "7.7", "B15")
+];
+
 // ---------- Servidor local: el repositorio bajo /catalogo-peliculas/, como en GitHub Pages ----------
 const BASE = "/catalogo-peliculas/";
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -58,10 +77,12 @@ async function ok(cond, mensaje, pagina) {
 
 const navegador = await chromium.launch();
 
-// Un teléfono nuevo: la copia del catálogo ya guardada (como tras entrar una vez) y nada de internet
-async function abrir({ ruta = "", ancho = 390, alto = 844, oscuro = true, series = null } = {}) {
+// Un teléfono nuevo: la copia del catálogo ya guardada (como tras entrar una vez) y nada de internet.
+// extra: filas que se suman a las de ejemplo · reloj: la fecha y hora del teléfono (el tiempo corre desde ahí)
+async function abrir({ ruta = "", ancho = 390, alto = 844, oscuro = true, series = null, extra = [], reloj = null } = {}) {
   const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, isMobile: ancho < 700, hasTouch: ancho < 700,
     colorScheme: oscuro ? "dark" : "light", locale: "es-MX", timezoneId: "America/Cancun" });
+  if (reloj) await ctx.clock.install({ time: new Date(reloj) });
   await ctx.route(url => !url.href.startsWith(ORIGEN), r => r.abort());    // Google, TMDB, fuentes: sin red
   await ctx.addInitScript(({ filas, series }) => {
     if (window !== window.top) return;                       // solo la app, no la película de la sala
@@ -70,7 +91,7 @@ async function abrir({ ruta = "", ancho = 390, alto = 844, oscuro = true, series
     localStorage.setItem("catalogo_hoja_cache", JSON.stringify({ fecha: new Date().toISOString(), filas }));
     if (series) localStorage.setItem("series_cache", JSON.stringify(series));
     localStorage.setItem("nombre_usuario", "Sam");          // sin la pregunta de bienvenida
-  }, { filas: DEMO.filas, series });
+  }, { filas: DEMO.filas.concat(extra), series });
   const pagina = await ctx.newPage();
   const errores = [];
   pagina.on("pageerror", e => errores.push(e.message));
@@ -348,6 +369,148 @@ try {
     const pasaporte = await pagina.evaluate(() => [...new Set([...document.querySelectorAll("#fcPasaporte .mm-visto[data-c]")].map(x => x.dataset.c))].sort().join(","));
     await ok(pasaporte === "MX,US", "El Pasaporte pinta los países de sus sellos: " + pasaporte, pagina);
     await ok(!errores.length, "Sin errores en el mapa" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
+  // ===== 6c. El Oráculo y sus juegos: torneo de 8, maratón por sagas, ánimo por el tono y clasificar; con el tema claro =====
+  {
+    const { ctx, pagina, errores } = await abrir({ oscuro: false, extra: MAS_PELICULAS });
+    await entrar(pagina);
+    // Neón coherente: con el tema claro, la hoja del Oráculo y la tarjeta de Tu Hoy son claras, con texto oscuro
+    await pagina.evaluate(() => Oraculo.abrir());
+    await pagina.waitForTimeout(500);
+    const tema = await pagina.evaluate(() => {
+      const luz = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return +((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255).toFixed(2); };
+      const hoja = getComputedStyle(document.querySelector(".or-hoja")), tarjeta = document.querySelector("#decision .dc-tarjeta");
+      return { fondo: luz(hoja.backgroundColor), texto: luz(hoja.color), tuHoy: tarjeta ? luz(getComputedStyle(tarjeta).color) : 1 };
+    });
+    await ok(tema.fondo > 0.9 && tema.texto < 0.2 && tema.tuHoy < 0.2, "Con el tema claro, el Oráculo y Tu Hoy son claros con texto oscuro " + JSON.stringify(tema), pagina);
+    // Torneo de 8: cuartos, semifinales y final; la ganadora dice a quién le ganó
+    await pagina.click("[data-or=tiempo][data-valor=libre]"); await pagina.waitForTimeout(250);
+    await pagina.click("[data-or=compania][data-valor=solo]"); await pagina.waitForTimeout(250);
+    await pagina.click('[data-or=animo][data-valor=""]'); await pagina.waitForTimeout(700);
+    await ok(await pagina.textContent("[data-or=torneo]") === "Torneo de 8", "Con ocho por ver, el Oráculo ofrece «Torneo de 8»", pagina);
+    await pagina.click("[data-or=torneo]"); await pagina.waitForTimeout(600);
+    const cuartos = await pagina.evaluate(() => document.querySelector("#orTitulo").textContent + " · " + document.querySelector(".or-cuadro").getAttribute("aria-label"));
+    await ok(cuartos === "Cuartos de final · Cuadro del torneo: partido 1 de 7", "El torneo empieza en cuartos: " + cuartos, pagina);
+    for (let i = 0; i < 7; i++) { await pagina.click(".or-lado[data-lado=a]"); await pagina.waitForTimeout(650); }
+    const camino = await pagina.evaluate(() => (document.querySelector(".or-camino") || {}).textContent || "");
+    await ok(/^Le ganó a «.+», «.+» y «.+»\.$/.test(camino), "Tras siete partidos, la ganadora dice a quién le ganó: " + camino, pagina);
+    // Ánimo por el tono: «Quiero reír» trae lo divertido y lo explica
+    await pagina.evaluate(() => Oraculo.cerrar());
+    await pagina.waitForTimeout(400);
+    await pagina.evaluate(() => Oraculo.abrir());
+    await pagina.waitForTimeout(500);
+    await pagina.click("[data-or=tiempo][data-valor=libre]"); await pagina.waitForTimeout(250);
+    await pagina.click("[data-or=compania][data-valor=solo]"); await pagina.waitForTimeout(250);
+    await pagina.click("[data-or=animo][data-valor=reir]"); await pagina.waitForTimeout(700);
+    const risa = await pagina.evaluate(() => [...document.querySelectorAll(".or-tarjeta")].map(li => li.querySelector(".or-nombre").textContent + ": " +
+      [...li.querySelectorAll(".or-razones li")].map(x => x.textContent).join(" / ")));
+    await ok(risa.length === 3 && risa.every(t => /[Dd]ivertida[^/]*: va con tu ánimo/.test(t)), "«Quiero reír»: tres divertidas, con su tono como razón " + JSON.stringify(risa), pagina);
+    await pagina.evaluate(() => Oraculo.cerrar());
+    await pagina.waitForTimeout(400);
+    await pagina.evaluate(() => { desdeAleatorio = false; abrirDetalle(Nucleo.datos.peliculas().find(x => x.titulo === "Intensamente 2")); });
+    await pagina.waitForTimeout(900);
+    const lineas = await pagina.evaluate(() => [...document.querySelectorAll("#modal .fc-decidir > span")].map(x => x.textContent.trim()));
+    await ok(lineas.includes("Divertida y tierna, para relajarte"), "La ficha dice el tono: «Divertida y tierna, para relajarte» " + JSON.stringify(lineas), pagina);
+    await pagina.evaluate(() => cerrarDetalle());
+    await pagina.waitForTimeout(400);
+    // Maratón: la saga va en orden, con pausas; la tercera sola trae las anteriores; el calendario lleva una por película
+    const plan = await pagina.evaluate(() => {
+      const seis = new Date(); seis.setHours(18, 0, 0, 0);
+      const p = Maraton.planear({ saga: "Volver al futuro", inicio: seis });
+      return { titulos: p.items.map(x => x.titulo).join(" | "), pausas: p.items.map(x => x.pausa ? x.pausa.tipo : "fin").join(" | "), minutos: p.minutos,
+        eventos: (Maraton.ics(p).match(/BEGIN:VEVENT/g) || []).length, tercera: Maraton.planear({ titulos: ["Volver al futuro III"] }).items.map(x => x.titulo).join(" | ") };
+    });
+    await ok(plan.titulos === "Volver al futuro | Volver al futuro II | Volver al futuro III" && plan.pausas === "cena | descanso | fin" && plan.minutos === 402 && plan.eventos === 3,
+      "Maratón de una saga a las 6 p. m.: en orden, cena tras la primera, descanso tras la segunda y 6 h 42 min " + JSON.stringify(plan), pagina);
+    await ok(plan.tercera === plan.titulos, "Si eliges la tercera, entran antes la primera y la segunda", pagina);
+    await pagina.evaluate(() => document.getElementById("maraton").click());
+    await pagina.waitForTimeout(700);
+    await pagina.click('[data-or=maratonSaga][data-valor="Volver al futuro"]');
+    await pagina.waitForTimeout(500);
+    const pantalla = await pagina.evaluate(() => document.querySelector("#orTitulo").textContent + " · " +
+      [...document.querySelectorAll(".or-plan-peli .or-plan-nombre")].map(x => x.textContent).join(" | ") + (document.getElementById("maraMin") ? " · ventana vieja" : ""));
+    await ok(pantalla === "Maratón de «Volver al futuro» · Volver al futuro | Volver al futuro II | Volver al futuro III", "«Maratón» abre el plan y la saga va en orden: " + pantalla, pagina);
+    const [descarga] = await Promise.all([pagina.waitForEvent("download"), pagina.click("[data-or=maratonCalendario]")]);
+    const ics = readFileSync(await descarga.path(), "utf8");
+    await ok(/^maraton-\d{4}-\d{2}-\d{2}\.ics$/.test(descarga.suggestedFilename()) && (ics.match(/BEGIN:VEVENT/g) || []).length === 3 && ics.includes("SUMMARY:Maratón 1/3: Volver al futuro"),
+      "«Agregar al calendario» descarga un .ics con las tres películas", pagina);
+    await pagina.evaluate(() => Oraculo.cerrar());
+    await pagina.waitForTimeout(400);
+    // Clasificar como juego: → pendiente, «Con alguien», Z deshace, ← descarta, racha y Esc
+    await pagina.evaluate(() => document.getElementById("clasificar").click());
+    await pagina.waitForTimeout(600);
+    const juego = () => pagina.evaluate(() => {
+      const r = document.getElementById("clasRacha"), t = document.querySelector("#clasCard h2");
+      return { titulo: t ? t.textContent : "", contador: document.getElementById("clasContador").textContent, racha: r.hidden ? 0 : Number(r.querySelector("b").textContent) };
+    });
+    const marca = t => pagina.evaluate(t => Object.assign({}, Nucleo.datos.marcas()[t]), t);
+    let j = await juego();
+    const primera = j.titulo;
+    await ok(j.contador === "0 de 9" && !j.racha, "Clasificar empieza en «0 de 9» y sin racha", pagina);
+    await pagina.keyboard.press("ArrowRight"); await pagina.waitForTimeout(450);
+    const segunda = (await juego()).titulo;
+    await pagina.click("#clasArriba"); await pagina.waitForTimeout(450);
+    j = await juego();
+    const conAlguien = await marca(segunda);
+    await ok((await marca(primera)).pendiente && conAlguien.pendiente && conAlguien.conAlguien && j.contador === "2 de 9" && j.racha === 2,
+      "→ la pone en pendientes, «Con alguien» la aparta para verla acompañado y la racha llega a 2", pagina);
+    await pagina.keyboard.press("z"); await pagina.waitForTimeout(350);
+    j = await juego();
+    await ok(j.titulo === segunda && !(await marca(segunda)).pendiente && j.contador === "1 de 9", "Z deshace la última: vuelve la tarjeta y su marca", pagina);
+    await pagina.keyboard.press("ArrowLeft"); await pagina.waitForTimeout(450);
+    await ok((await marca(segunda)).descartada, "← la descarta", pagina);
+    await pagina.keyboard.press("Escape"); await pagina.waitForTimeout(400);
+    await ok(await pagina.evaluate(() => !document.getElementById("clasificador").classList.contains("abierto")), "Esc cierra el clasificador", pagina);
+    await ok(!errores.length, "Sin errores en el Oráculo y sus juegos" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
+  // ===== 6d. Tu Hoy según la hora (un viernes y el sábado): planear la noche, la función y «¿Qué te pareció?» =====
+  {
+    const tuHoy = pagina => pagina.evaluate(() => {
+      // Los espacios de no separación (entre «4» y «estrellas», en las horas) cuentan como espacios
+      const q = s => ((document.querySelector("#decision " + s) || {}).textContent || "").replace(/\s+/g, " ").trim();
+      return { modo: TuHoy.modo(), etiqueta: q(".dc-etiqueta"), titulo: q(".dc-titulo"), pregunta: q(".dc-pregunta"),
+        botones: [...document.querySelectorAll("#decision .dc-acciones button")].map(b => b.dataset.dc).join(" "),
+        estela: (document.querySelector("#tuHoy .th-estela-texto") || {}).textContent || "" };
+    });
+    // Viernes 10:00: «Planea tu noche»; «Apartar» la guarda para esta noche
+    let { ctx, pagina, errores } = await abrir({ reloj: "2026-12-11T10:00:00-05:00", extra: MAS_PELICULAS });
+    await entrar(pagina);
+    let h = await tuHoy(pagina);
+    await ok(h.modo === "dia" && h.etiqueta === "Planea tu noche" && h.botones === "apartar otra oraculo" && h.estela.includes("noche perfecta para «" + h.titulo + "»"),
+      "De día, Tu Hoy propone planear la noche y Estela lo resume " + JSON.stringify(h), pagina);
+    await pagina.click("#decision [data-dc=apartar]"); await pagina.waitForTimeout(500);
+    h = await tuHoy(pagina);
+    const apartada = await pagina.evaluate(() => JSON.parse(localStorage.getItem("tuhoy_plan_noche") || "null"));
+    await ok(h.modo === "apartada" && h.etiqueta === "Apartada para esta noche" && apartada && apartada.fecha === "2026-12-11" && h.botones === "calendario cambiar empezar",
+      "«Apartar» la guarda para esta noche, con calendario, «Cambiar» y «Ver ahora»", pagina);
+    await ok(!errores.length, "Sin errores en Tu Hoy de día" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+    // Viernes 20:00: «Tu función de hoy», lista para empezar
+    ({ ctx, pagina, errores } = await abrir({ reloj: "2026-12-11T20:00:00-05:00", extra: MAS_PELICULAS }));
+    await entrar(pagina);
+    h = await tuHoy(pagina);
+    await ok(h.modo === "noche" && h.etiqueta === "Tu función de hoy" && h.botones.startsWith("empezar "), "De noche, «Tu función de hoy» empieza con «Empezar» " + JSON.stringify(h), pagina);
+    await ctx.close();
+    // Sábado 9:00, después de ver «Perfect Days» el viernes: «¿Qué te pareció?» con estrellas
+    ({ ctx, pagina, errores } = await abrir({ reloj: "2026-12-12T09:00:00-05:00", extra: MAS_PELICULAS }));
+    await entrar(pagina);
+    await pagina.evaluate(() => {
+      Nucleo.datos.marcas()["Perfect Days"] = { vista: true, vistaDesde: "2026-12-11", historial: [{ f: "2026-12-11", a: "vista" }] };
+      TuHoy.pintar();
+    });
+    await pagina.waitForTimeout(300);
+    h = await tuHoy(pagina);
+    await ok(h.modo === "resena" && h.etiqueta === "Anoche viste" && h.titulo === "Perfect Days" && h.pregunta === "¿Qué te pareció?" && h.botones === "resena despues",
+      "A la mañana pregunta qué te pareció lo de anoche " + JSON.stringify(h), pagina);
+    await pagina.click('#decision [data-dc=estrella][data-n="4"]'); await pagina.waitForTimeout(700);
+    h = await tuHoy(pagina);
+    const calificada = await pagina.evaluate(() => Object.assign({}, Nucleo.datos.marcas()["Perfect Days"]));
+    await ok(calificada.estrellas === 4 && h.pregunta === "Le diste 4 estrellas: muy buena." && h.botones === "resena listo", "Una estrella la califica y la tarjeta lo confirma " + JSON.stringify({ estrellas: calificada.estrellas, pregunta: h.pregunta, botones: h.botones }), pagina);
+    await ok(!errores.length, "Sin errores en Tu Hoy" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
     await ctx.close();
   }
 

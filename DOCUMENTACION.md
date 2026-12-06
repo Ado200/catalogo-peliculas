@@ -11,7 +11,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 | GitHub Pages | Aloja la app: `index.html`, `paquete.js`, `paquete.css`, `manifest.json` y `sw.js`. No hay servidor propio. |
 | Google Sheets | Base de datos del catálogo (títulos, datos, temas, tráilers). |
 | Apps Script (`Código.gs`) | Completa datos desde TMDB y YouTube. Tiene un activador que corre `completarTodo` cada 10 minutos. |
-| Apps Script (`Datos.gs`) | Llena las columnas de TMDB (fondo, logo, dónde verla, calificación, clasificación), revisa las series y guarda la filmografía de tus actores. Corre `ponerDatosAlDia` cada hora. Ver [apps-script/LEEME.md](apps-script/LEEME.md). |
+| Apps Script (`Datos.gs`) | Llena las columnas de TMDB (fondo, logo, dónde verla, calificación, clasificación y etiquetas), revisa las series y guarda la filmografía de tus actores. Corre `ponerDatosAlDia` cada hora. Ver [apps-script/LEEME.md](apps-script/LEEME.md). |
 | Google Drive (`appDataFolder`) | Guarda las marcas personales de cada usuario en un archivo `marcas.json` privado de la app. |
 | Google Identity Services | Inicio de sesión con cuenta de Google. |
 
@@ -52,6 +52,7 @@ Página: https://ado200.github.io/catalogo-peliculas/
 - YouTube Data API v3: búsqueda y validación de tráilers.
 - Google Identity Services y las APIs de Sheets y Drive.
 - Chart.js 4.4.1 (licencia MIT, en `vendor/`): las gráficas de Estadísticas. Se sirve desde la propia página.
+- Formas del mapa del mundo (`vendor/mapa-mundo.json`): Natural Earth 1:50m (dominio público), en el formato de world-atlas (licencia ISC). Ver `vendor/mapa-mundo.LICENSE.md`.
 
 ## Cómo desplegar
 
@@ -78,12 +79,13 @@ Qué se descarga y cuándo:
 | `index.html`, `paquete.css` y `paquete.js` | Al abrir. Con el service worker, salen al instante de la copia guardada. |
 | Acceso de Google (`accounts.google.com/gsi/client`) | Cuando la página ya terminó de cargar. Si tocas «Entrar» antes, el botón espera a que llegue. |
 | Gráficas (`vendor/chart.umd.js`) | La primera vez que abres Estadísticas. |
+| Mapa del mundo (`vendor/mapa-mundo.json`, unos 31 KB) | La primera vez que abres «Mapa de viaje» o tu Pasaporte de cine. Luego queda guardado y sirve sin conexión. |
 
 El service worker guarda la app completa: la página, el paquete y los íconos. Los archivos con huella se sirven primero desde la copia guardada, porque una huella nueva siempre es un archivo nuevo. Cuando hay una versión nueva, la página solo se guarda después de su paquete, así la copia nunca queda a medias sin conexión.
 
 ## Columnas opcionales de la hoja
 
-La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas columnas si existen. Todas son opcionales: si faltan o están vacías, se usa el respaldo de la tabla. `Datos.gs` crea y llena las seis primeras desde TMDB (`fondo`, `logo` y `clasificacion`, solo si están vacías); las tres últimas las llenas tú.
+La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas columnas si existen. Todas son opcionales: si faltan o están vacías, se usa el respaldo de la tabla. `Datos.gs` crea y llena las siete primeras desde TMDB (`fondo`, `logo` y `clasificacion`, solo si están vacías); las tres últimas las llenas tú.
 
 | Columna | Qué guarda | Si falta |
 |---|---|---|
@@ -93,6 +95,7 @@ La ficha de la app, las fichas públicas, Tu Hoy y el Oráculo usan estas column
 | `donde_ver_link` | Página de proveedores de TMDB o JustWatch. Debe empezar con `https://`. | Búsqueda en JustWatch México |
 | `calificacion_tmdb` | Calificación de TMDB de 0 a 10 (`7.8` o `7,8`) | No se muestra |
 | `clasificacion` | Clasificación por edad de México (`A`, `B`, `B15`, `C`); si México no tiene, la de EE. UU. (`R`, `TV-MA`…). Con «En familia», el Oráculo evita `B15`, `C`, `D`, `R`, `NC-17`, `TV-MA` y `18`. | No se muestra y no se filtra por edad |
+| `etiquetas` | Palabras clave de TMDB, en inglés y separadas por comas (`dual identity, fight, insomnia`). Ayudan a saber el tono de cada título para el ánimo. | El tono sale de la sinopsis, los géneros y los temas |
 | `banda_sonora` | Enlace a la banda sonora (Spotify, YouTube Music…) | Búsqueda en Spotify |
 | `resena_publica` | Tu opinión, para la ficha pública | No se muestra |
 | `estrellas_publicas` | Tus estrellas para la ficha pública, de 1 a 5 | No se muestran |
@@ -134,18 +137,23 @@ Para probar en local: `node herramientas/generar-publico.mjs ruta/al/catalogo.cs
 
 `app-27-tu-hoy.js` y `estilos-tu-hoy.css`. Inicio abre con:
 
-1. **Saludo y resumen:** la fecha, un saludo según la hora y una línea con lo de la semana (vistas, pendientes y racha). Todo se calcula en el navegador.
-2. **Tarjeta para decidir:** una sola propuesta para hoy y el porqué (cuánto dura, a qué hora termina, cuánto lleva esperando). Da prioridad a los planes con alguien para hoy, a lo que cabe antes de dormir (23:30, o 00:30 viernes y sábado) y a tus géneros con mejor promedio. Evita la segunda parte de una saga si no viste la anterior. Las series se proponen por su siguiente capítulo. «Otra» cambia la propuesta y «Ayúdame a elegir» abre el Oráculo.
+1. **Saludo y resumen:** la fecha, un saludo según la hora y una línea con lo de la semana (vistas, pendientes y racha). Debajo, **una frase de Estela que resume tu día**: el clima y el día («Lluvia y viernes: noche perfecta para…»), tu plan de la semana con alguien, el estreno de una de tus sagas, cómo va tu maratón o lo que aún no le cuentas. Todo se calcula en el navegador.
+2. **Tarjeta para decidir:** una sola propuesta y el porqué (cuánto dura, a qué hora termina, cuánto lleva esperando). Da prioridad a los planes con alguien para hoy, a lo que cabe antes de dormir (23:30, o 00:30 viernes y sábado) y a tus géneros con mejor promedio. Evita la segunda parte de una saga si no viste la anterior. Las series se proponen por su siguiente capítulo. «Otra» cambia la propuesta y «Ayúdame a elegir» abre el Oráculo. La tarjeta cambia con la hora (`TuHoy.modo()`):
+   - **De día** (de 5:00 a 18:00), «Planea tu noche»: la función se propone a las 9:00 p. m. «Apartar para esta noche» la guarda (`tuhoy_plan_noche`) y ofrece «Agregar al calendario» (un `.ics` con aviso 15 minutos antes), «Cambiar» y «Ver ahora».
+   - **De noche**, «Tu función de hoy»: lo que apartaste, o la mejor propuesta, lista para «Empezar».
+   - **A la mañana siguiente**, «Anoche viste · ¿Qué te pareció?» (después de mediodía, «Ayer viste»): cinco estrellas, cada una con su significado («5 estrellas: una joya»), y «Escribir reseña» abre Estela crítica. «Después» no vuelve a preguntar hoy. Si marcaste cinco o más títulos el mismo día (poner al día el catálogo), no pregunta.
+   - **Un maratón a medias va primero:** «Tu maratón · 2 de 3», con «Ver la siguiente» y «Terminar aquí».
 3. **Bandeja de avisos:** reúne en un solo lugar los planes con alguien, los estrenos de tus sagas, lo próximo en cine que tienes pendiente y lo que lleva más de 30 días en pendientes. Muestra tres avisos y el resto con «Ver más». Cerrar un aviso lo oculta 1 día; «Decidir», 7 días, y un estreno en cine, hasta su fecha. Se guarda en `localStorage` (`bandeja_cerrados`); los planes usan el cierre de siempre.
 
 Los bloques que Tu Hoy reemplaza («Para esta noche», el encabezado anterior y los avisos sueltos) quedan ocultos con CSS. Si el módulo no arranca, Inicio se ve como antes.
 
 ## El Oráculo
 
-`app-28-oraculo.js` y `estilos-oraculo.css`. Una hoja oscura que hace tres preguntas: **cuánto tiempo tienes**, **con quién la ves** y **qué se te antoja**. Responde con tres tarjetas, cada una con su porcentaje de afinidad (50 a 99 %) y sus razones: si cabe en tu tiempo y a qué hora termina, tu promedio en ese género, cuánto lleva en pendientes, con quién la tenías planeada o en qué capítulo vas.
+`app-28-oraculo.js` y `estilos-oraculo.css`. Una hoja (oscura con el tema oscuro y clara con el claro) que hace tres preguntas: **cuánto tiempo tienes**, **con quién la ves** y **qué se te antoja**. Responde con tres tarjetas, cada una con su porcentaje de afinidad (50 a 99 %) y sus razones: si cabe en tu tiempo y a qué hora termina, tu promedio en ese género, cuánto lleva en pendientes, con quién la tenías planeada o en qué capítulo vas.
 
 - Cada tarjeta tiene «Ver película» (abre la sala con la película puesta) y «Otra». Dice «Seguir» en una serie que vas viendo y «Empezar» si el título no tiene enlace.
-- **Duelo:** dos pendientes, eliges una. **Torneo de 4:** semifinales y final. La ganadora queda marcada como elegida.
+- **Duelo:** dos pendientes, eliges una. **Torneo de 8**, como un Mundial: cuartos, semifinales y final (de 4 si no alcanzan). Entran primero las tres que ves y luego tus pendientes; la 1 y la 2 del ranking solo pueden cruzarse en la final. El cuadro muestra quién va pasando, «Atrás» deshace el último partido y la ganadora dice a quién le ganó en cada ronda.
+- **El ánimo según el tono** (`app-38-tono.js`): cada título tiene seis rasgos de 0 a 1 (divertida, intensa, oscura, emotiva, tierna y para pensar) que salen de su sinopsis, sus géneros, sus temas y las `etiquetas` de TMDB. Cada ánimo («Tranquilo», «Emocionado», «Quiero reír», «Melancólico», «Para pensar») pide su mezcla: «Parásitos» es comedia, pero oscura, y ya no sale primero en «Quiero reír». La razón lo dice («Divertida y tierna: va con tu ánimo») y la ficha muestra el tono («Divertida y tierna, para relajarte»). También ordena el catálogo con el ánimo.
 - **Ordenar el catálogo con este ánimo:** aplica el ánimo elegido a la lista de Películas.
 - La última elección se guarda en `localStorage` (`oraculo_ultimo`).
 
@@ -159,6 +167,23 @@ Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
 | «Noche temática» y «Temática» | Las propuestas con el tema de hoy |
 | «Duelo» (Películas) | Un duelo entre tus dos pendientes más fuertes |
 | «Ayúdame a elegir» (Tu Hoy) | Desde la primera pregunta |
+| «🎬 Maratón» (Herramientas › Descubrir) y Estela («ármame un maratón de 6 horas») | El plan del maratón |
+
+**Maratón** (`app-39-maraton.js`): un plan para la noche completa, que dibuja el Oráculo.
+
+- Eliges cuántas (de 2 a 5) o una saga con al menos dos por ver. La saga va en su orden y una secuela nunca entra sin la anterior: si eliges la tercera, entran antes la primera y la segunda. No entra nada sin estrenar ni series.
+- Entre una y otra, un descanso de 15 minutos; si el maratón cruza la hora de la cena (o de la comida), una pausa de 45. Cada película dice a qué hora empieza, y arriba, a qué hora termina todo. La hora de inicio se cambia y el plan se recalcula sin perder lo que cambiaste.
+- «Otra» cambia solo esa película (no aparece en las que otra del plan necesita). «Agregar al calendario» descarga un `.ics` con un evento por película, que dice qué pausa sigue.
+- «Empezar el maratón» pone la primera en la sala y guarda la cola en el navegador (`maraton_activo`). Al tocar «Terminé», la sala propone la siguiente («Ver la siguiente», «Más tarde» o «Terminar aquí»); al final, «¡Maratón completo!».
+
+## Clasificar como juego
+
+`app-04b-clasificador.js` («⚡ Clasificar», en Herramientas › Planear y recordar). Una tarjeta a la vez, con la siguiente asomando detrás:
+
+- Deslizas con el dedo o el mouse, o usas las flechas: **→ pendiente**, **← descartar** y **↑ para verla con alguien** (también queda en pendientes). También hay botones.
+- Vibra al decidir (distinto para «con alguien») y lleva una **racha** de decisiones seguidas; superar tu récord (`clasificar_record`) se celebra. Con movimiento reducido no vibra ni anima.
+- **Z** (o el botón «Deshacer») regresa la última tarjeta con su marca. Esc cierra.
+- Al final, el resumen de la ronda: cuántas pendientes, para ver con alguien y descartadas.
 
 ## Cerebro de gustos, ADN cinéfilo y Estela crítica
 
@@ -211,6 +236,11 @@ En Inicio, la sección **«Tu memoria de cine»** reúne todo en mosaicos: Tu a�
 
 **Diario visual:** un calendario por mes con el póster de lo que viste cada día (con «+N» si viste más de uno). Al tocar un día ves sus títulos; abajo, «Tu año en colores» (un punto por día, del color del póster) y la lista del mes con tus notas.
 
+**Pasaporte de cine y Mapa de viaje:** el Pasaporte (desde un boleto de la ficha, Tu memoria de cine o Herramientas › Planear y recordar) junta tus funciones, tus países con su sello y tus boletos. Arriba de los sellos, **«Tu mapa»**: un mapa del mundo con los países que visitaste con el cine pintados; al tocar uno se abre en el Mapa de viaje. **«Mapa de viaje»** (Herramientas › Descubrir) pinta todo tu catálogo: azul fuerte donde ya viste algo, azul claro donde tienes algo por ver y gris donde no hay nada. Se acerca por continente (Mundo, América, Europa, Asia, África y Oceanía) y al tocar un país, en el mapa o en la lista de abajo, salen sus películas. Los países chicos llevan un punto que se puede tocar. Con mouse, cada país muestra su nombre y cuántas películas tiene. La lista de países es el camino con teclado y lector de pantalla.
+
+- El mapa (`app-40-mapa-mundo.js`, `estilos-mapa.css`) se dibuja en SVG con `MapaMundo.dibujar(caja, { estados, info, alTocar, regiones, leyenda, etiqueta })`. Las formas están en `vendor/mapa-mundo.json`: ya proyectadas (Equal Earth, sin la Antártida) y con el código ISO de cada país. Se regeneran con `herramientas/mapa-mundo.mjs` (las instrucciones están al principio del archivo) y luego `node herramientas/empaquetar.mjs`.
+- Los países se reconocen en español, en inglés (como llegan de TMDB) o con su código: «United States of America», «EE. UU.» y «US» son el mismo país y cuentan una vez (`codigoPais`, `normPais` y `nombrePais` en `app-05a-descubrimiento.js`). El nombre lo pone el navegador; los países que ya no existen conservan su nombre (la Unión Soviética se pinta en Rusia).
+
 **Logros** (`app-34-juegos.js`): 20 medallas de bronce, plata y oro (títulos vistos, semanas seguidas, países, clásicos, notas, calificaciones, compañía, la trivia, Seis grados y los retos). Las que te faltan muestran tu avance. Una vez ganada, la medalla se queda aunque después cambies tus marcas. La primera vez se guardan sin avisar las que ya tenías; después, cada medalla nueva avisa al momento.
 
 **Retos del mes:** tres retos hechos con tus datos, que cambian cada mes:
@@ -224,6 +254,8 @@ En Inicio, la sección **«Tu memoria de cine»** reúne todo en mosaicos: Tu a�
 **Seis grados:** eliges dos títulos de tu catálogo y muestra el camino más corto entre ellos a través de la dirección y los primeros 10 nombres del reparto («Damien Chazelle dirigió las dos»). «Sorpréndeme» elige dos títulos lejanos (de 2 a 4 pasos, cuando los hay).
 
 Logros, retos y trivia se apagan con el interruptor **«Juegos»** de Ajustes (`juego_on`); Tu año en cine y el diario, con **«Herramientas»**.
+
+**Tema claro:** el Oráculo y las hojas que comparten su estilo (Estela crítica, ADN, Diario, Logros, Retos, Trivia, Seis grados y «Agregar») y la tarjeta de Tu Hoy siguen el tema de la app. Todo su color sale de variables (`--or-*` en `estilos-oraculo.css`, `--dc-*` en `estilos-tu-hoy.css`); el tema claro solo las cambia, con contraste AA revisado. Alto contraste sigue oscuro.
 
 Datos que se guardan en el navegador: `memoria_colores` (colores de los pósters), `memoria_ano_visto`, `logros_fechas` y `logros_inicial`, `retos_mes` y `retos_completos`, `trivia_estado` y `grados_conexiones`. No se suben a ningún lado.
 
@@ -282,7 +314,7 @@ La ventana **Series** (📺, `app-09a-ficha-series.js`) usa las pestañas `serie
 En cada PR, el flujo **«Pruebas automáticas»** (`.github/workflows/pruebas.yml`) arma el paquete y corre dos pruebas:
 
 - `node pruebas/revisar.mjs` (sin navegador, unos segundos): la sintaxis de todo el código; que existan los archivos que piden `index.html`, `sw.js` y `manifest.json`; que no se repitan los id; que el paquete tenga la misma huella en `index.html` y `sw.js`; los nombres de «compartir hacia la app»; que el paquete incluya todos los archivos; y la prueba simulada de `Datos.gs` (`pruebas/datos-gs.mjs`).
-- `node pruebas/humo.mjs` (Chromium, un par de minutos): sirve la app como GitHub Pages y la abre con datos de ejemplo (`pruebas/datos-demo.json`). Revisa la entrada, Inicio, el catálogo, una ficha, que el menú quepa en la pantalla, compartir hacia la app, la agenda de avisos, el service worker, la apertura sin conexión, la llegada desde un aviso, las series con fechas, los actores (favoritos, lo que te falta y «＋ Agregar»), que lo que marcas al agregar un título no se pierda en la sesión siguiente y la vista de computadora, sin errores en la página.
+- `node pruebas/humo.mjs` (Chromium, un par de minutos): sirve la app como GitHub Pages y la abre con datos de ejemplo (`pruebas/datos-demo.json`). Revisa la entrada, Inicio, el catálogo, una ficha, que el menú quepa en la pantalla, compartir hacia la app, la agenda de avisos, el service worker, la apertura sin conexión, la llegada desde un aviso, las series con fechas, los actores (favoritos, lo que te falta y «＋ Agregar»), que lo que marcas al agregar un título no se pierda en la sesión siguiente, «Ver película», el mapa del mundo (países en cualquier idioma, «Mapa de viaje» y el Pasaporte), el Oráculo con el tema claro (torneo de 8, «Quiero reír», el maratón de una saga y su calendario), clasificar como juego, Tu Hoy a distintas horas (con el reloj del navegador fijo en un viernes y un sábado) y la vista de computadora, sin errores en la página.
 
 Si algo falla, el PR muestra una ✗ y deja capturas en «Artifacts». Para correrlas en tu computadora:
 
