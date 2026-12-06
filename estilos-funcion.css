@@ -81,9 +81,44 @@ body.contraste-alto .fn-sec { border-color: #fff; }
 }
 .fn-pantalla[hidden] { display: none; }
 .fn-recorte { position: absolute; inset: 0; overflow: hidden; }
-.fn-recorte iframe { position: absolute; top: 0; left: calc(var(--recorte, 0px) * -1); width: calc(100% + var(--recorte, 0px)); height: 100%; border: 0; background: #000; }
+.fn-recorte iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #000; }
+/* Con «Ajustar pantalla»: la página se dibuja de un tamaño fijo y se escala (app-31, aplicarMarco) */
+.fn-recorte.con-marco iframe { transform-origin: 0 0; }
+.fn-ajuste { position: absolute; inset: 0; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fn-aj-marco { position: absolute; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6); outline: 2px solid rgb(var(--fn-acento)); }
+.fn-aj-mover { position: absolute; inset: 18px; border: 0; background: none; cursor: move; }
+.fn-aj-asa { position: absolute; z-index: 1; padding: 0; border: 0; background: none; }
+.fn-aj-t, .fn-aj-b { left: 20px; right: 20px; height: 30px; cursor: ns-resize; }
+.fn-aj-t { top: -15px; } .fn-aj-b { bottom: -15px; }
+.fn-aj-l, .fn-aj-r { top: 20px; bottom: 20px; width: 30px; cursor: ew-resize; }
+.fn-aj-l { left: -15px; } .fn-aj-r { right: -15px; }
+.fn-aj-tl, .fn-aj-tr, .fn-aj-bl, .fn-aj-br { width: 40px; height: 40px; }
+.fn-aj-tl { left: -20px; top: -20px; cursor: nwse-resize; } .fn-aj-br { right: -20px; bottom: -20px; cursor: nwse-resize; }
+.fn-aj-tr { right: -20px; top: -20px; cursor: nesw-resize; } .fn-aj-bl { left: -20px; bottom: -20px; cursor: nesw-resize; }
+/* Lo que se ve: una pastilla en el centro de cada borde y una «L» en cada esquina */
+.fn-aj-asa::after { content: ""; position: absolute; left: 50%; top: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .5); }
+.fn-aj-t::after, .fn-aj-b::after { width: 40px; height: 6px; margin: -3px 0 0 -20px; border-radius: 3px; }
+.fn-aj-l::after, .fn-aj-r::after { width: 6px; height: 40px; margin: -20px 0 0 -3px; border-radius: 3px; }
+.fn-aj-tl::after, .fn-aj-tr::after, .fn-aj-bl::after, .fn-aj-br::after { width: 18px; height: 18px; margin: -2px 0 0 -2px; background: none; border: 4px solid #fff; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.fn-aj-tl::after { border-right: 0; border-bottom: 0; } .fn-aj-tr::after { margin-left: -16px; border-left: 0; border-bottom: 0; }
+.fn-aj-bl::after { margin-top: -16px; border-right: 0; border-top: 0; } .fn-aj-br::after { margin: -16px 0 0 -16px; border-left: 0; border-top: 0; }
+.fn-aj-asa:focus-visible { outline: none; }
+.fn-aj-asa:focus-visible::after { background: rgb(var(--fn-acento)); box-shadow: 0 0 0 2px #fff; }
+.fn-aj-tl:focus-visible::after, .fn-aj-tr:focus-visible::after, .fn-aj-bl:focus-visible::after, .fn-aj-br:focus-visible::after { background: none; border-color: rgb(var(--fn-acento)); }
+.fn-aj-mover:focus-visible { outline: 2px dashed #fff; outline-offset: -2px; }
+.fn-aj-barra { margin-top: 12px; }
+.fn-aj-barra .fn-herramientas { margin-top: 8px; }
+.fn-aj-ayuda { margin: 0; font-size: 14.5px; line-height: 1.4; color: rgba(255, 255, 255, .9); text-align: center; }
+.fn-herr.fn-aj-listo { border-color: #fff; background: #fff; color: #101014; }
+.fn-herr.fn-aj-listo:hover { background: #ececf2; }
+/* Con «Ajustar pantalla», la pantalla toma la forma del reproductor (sin pasar de su altura normal) */
+.fn-pantalla.con-forma { height: min(var(--fn-alto-video, 560px), 56vh, 560px); }
 .fn-pantalla:fullscreen { margin: 0; height: 100%; border-radius: 0; box-shadow: none; }
-@media (min-width: 700px) { .fn-pantalla { margin: 2px 0 0; border-radius: 18px; height: max(300px, min(660px, calc(100vh - 350px))); } }
+@media (min-width: 700px) {
+  .fn-pantalla { margin: 2px 0 0; border-radius: 18px; height: max(300px, min(660px, calc(100vh - 350px))); }
+  .fn-pantalla.con-forma { height: min(var(--fn-alto-video, 660px), max(300px, min(660px, calc(100vh - 350px)))); }
+  .fn-pantalla.con-forma:fullscreen { height: 100%; }
+}
 .fn-cabeza .fn-completa { margin-left: auto; margin-right: 8px; }
 .fn-cabeza .fn-completa[hidden] { display: none; }
 .fn-cabeza .fn-completa + .fn-cerrar { margin-left: 0; }
@@ -111,7 +146,7 @@ body.contraste-alto .fn-sec { border-color: #fff; }
 .fn-pie > .fn-principal { gap: 10px; }
 /* Celular de lado: la película ocupa toda la pantalla (al enderezarlo vuelven los botones) */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
-  .fn.con-video:not(.minimizada) .fn-pantalla { position: fixed; inset: 0; z-index: 5; height: auto; margin: 0; border-radius: 0; box-shadow: none; }
+  .fn.con-video:not(.minimizada):not(.ajustando) .fn-pantalla { position: fixed; inset: 0; z-index: 5; height: auto; margin: 0; border-radius: 0; box-shadow: none; }
 }
 
 /* ---------- La sala hecha barra: la película sigue sonando mientras usas la app ---------- */

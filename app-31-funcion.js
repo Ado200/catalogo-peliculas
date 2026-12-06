@@ -65,7 +65,7 @@
     cerrar: svg('<path d="M6 6l12 12M18 6L6 18"/>', 22),
     externo: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 16),
     completa: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 20),
-    recorte: svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>', 16),
+    ajustar: svg('<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>', 16),
     agrandar: svg('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', 20)
   };
 
@@ -154,6 +154,7 @@
   /* =================== La sala: pantalla de la función =================== */
   let raiz = null, hoja = null, pantalla = null, cuerpo = null, barra = null;
   let reloj = 0, focoPrevio = null, terminada = null, video = null, claveCuerpo = "", cierres = 0;
+  let ajuste = null, observador = null;   // «Ajustar pantalla» (abajo)
 
   function crear() {
     if (raiz) return;
@@ -182,7 +183,7 @@
     raiz.addEventListener("click", alClic);
     raiz.addEventListener("keydown", e => {
       if (raiz.classList.contains("minimizada")) return;
-      if (e.key === "Escape") { e.stopPropagation(); minimizar(); return; }
+      if (e.key === "Escape") { e.stopPropagation(); if (ajuste) cerrarAjuste(false); else minimizar(); return; }
       if (e.key !== "Tab") return;
       const f = [...raiz.querySelectorAll("button:not([disabled]), a[href]")].filter(x => x.offsetParent !== null && !barra.contains(x));
       if (!f.length) return;
@@ -221,7 +222,9 @@
     const src = esYoutube(url) ? url + (url.includes("?") ? "&" : "?") + "autoplay=1" : url;
     pantalla.innerHTML = '<div class="fn-recorte"><iframe src="' + escH(src) + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="' + escH(p.titulo) + '"></iframe></div>';
     pantalla.hidden = false;
-    video = { titulo: p.titulo, url: url, original: String(p.link || "").trim(), recorte: 0 };
+    video = { titulo: p.titulo, url: url, original: String(p.link || "").trim(), marco: esYoutube(url) ? null : marcoDe(url) };
+    aplicarMarco();
+    vigilarTamano();
     raiz.classList.add("con-video");
     raiz.querySelector(".fn-completa").hidden = !document.fullscreenEnabled;
     claveCuerpo = "";
@@ -230,10 +233,13 @@
 
   function quitarPelicula() {
     if (!video || !pantalla) return;
+    ajuste = null;
+    raiz.classList.remove("ajustando");
     salirDePantallaCompleta();
     pantalla.innerHTML = "";
     pantalla.hidden = true;
     pantalla.removeAttribute("style");
+    pantalla.classList.remove("con-forma");
     video = null;
     raiz.classList.remove("con-video");
     raiz.querySelector(".fn-completa").hidden = true;
@@ -253,26 +259,204 @@
     if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
   });
 
-  const RECORTES = [0, 150, 260];
-  function recortar(boton) {
-    if (!video) return;
-    video.recorte = RECORTES[(RECORTES.indexOf(video.recorte) + 1) % RECORTES.length];
-    const r = pantalla.querySelector(".fn-recorte");
-    if (r) r.style.setProperty("--recorte", video.recorte + "px");
-    if (boton) {
-      boton.setAttribute("aria-pressed", String(video.recorte > 0));
-      boton.lastChild.textContent = video.recorte === 0 ? "Recortar orilla" : video.recorte === 150 ? "Recortar más" : "Quitar recorte";
+  /* ---------- «Ajustar pantalla»: que se vea solo el reproductor ---------- */
+  // Muchas páginas ponen el reproductor entre su barra de arriba y su menú del costado. La app no puede
+  // tocar esa página (es de otro sitio: tampoco puede apretar su botón de play), pero sí acercarla y
+  // recortarla. Lo que elijas se guarda por sitio y se aplica solo la próxima vez:
+  // { v: [ancho, alto] con que se dibuja la página, r: [x, y, ancho, alto] del reproductor en ella }.
+  // La página siempre se dibuja del mismo tamaño y se escala para caber: no se reacomoda en cada aparato.
+  const sitioDe = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+  // En el celular la página se acomoda distinto que en la computadora: cada tipo de aparato tiene su ajuste
+  const claseAparato = () => Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600 ? "cel" : "compu";
+  const claveMarco = url => { const s = sitioDe(url); return s ? s + "|" + claseAparato() : ""; };
+  function marcos() {
+    const m = M();
+    return m.__salaMarcos && typeof m.__salaMarcos === "object" ? m.__salaMarcos : leer("sala_marcos", {});
+  }
+  function marcoDe(url) {
+    const x = marcos()[claveMarco(url)];
+    const bien = a => Array.isArray(a) && a.every(n => typeof n === "number" && isFinite(n));
+    return x && bien(x.v) && x.v.length === 2 && bien(x.r) && x.r.length === 4 && x.r[2] >= 40 && x.r[3] >= 30 ? x : null;
+  }
+  function guardarMarco(url, marco) {
+    const clave = claveMarco(url);
+    if (!clave) return;
+    const todos = Object.assign({}, marcos());
+    if (marco) todos[clave] = marco; else delete todos[clave];
+    guardar("sala_marcos", todos);
+    // Con tus marcas viaja a tus otros aparatos (en Drive, como el resto de tus marcas)
+    if (window.Nucleo && Nucleo.datos.marcas()) {
+      Nucleo.datos.marcas().__salaMarcos = todos;
+      if (typeof programarGuardado === "function") programarGuardado();
     }
+  }
+
+  const cajaVideo = () => pantalla && pantalla.querySelector(".fn-recorte");
+
+  // Dibuja la página: con ajuste guardado, el reproductor ocupa la pantalla (sin deformarse) y lo demás
+  // queda fuera; mientras se ajusta, la página completa con el recuadro encima.
+  function aplicarMarco() {
+    if (pantalla) pantalla.classList.toggle("con-forma", !!(video && video.marco && !ajuste));
+    if (ajuste) { pintarAjuste(); return; }
+    const caja = cajaVideo(), ifr = caja && caja.querySelector("iframe");
+    if (!ifr || !video) return;
+    const m = video.marco;
+    if (!m) { ifr.removeAttribute("style"); caja.classList.remove("con-marco"); return; }
+    const W = caja.clientWidth, H = caja.clientHeight;
+    const [V, A] = m.v, [x, y, w, h] = m.r;
+    // La altura que pide el reproductor a este ancho (el CSS la limita a la altura normal de la pantalla)
+    if (W) pantalla.style.setProperty("--fn-alto-video", Math.round(W * h / w) + "px");
+    ifr.style.width = V + "px"; ifr.style.height = A + "px";
+    caja.classList.add("con-marco");
+    if (!W || !H) return;   // la sala aún no se ve: se acomoda al aparecer (vigilarTamano)
+    const s = Math.min(W / w, H / h);
+    ifr.style.transform = "translate(" + ((W - w * s) / 2 - x * s) + "px," + ((H - h * s) / 2 - y * s) + "px) scale(" + s + ")";
+    ifr.style.clipPath = "inset(" + y + "px " + Math.max(0, V - x - w) + "px " + Math.max(0, A - y - h) + "px " + x + "px)";
+  }
+
+  // Pantalla completa, girar el celular o cambiar el tamaño de la ventana: el reproductor vuelve a caber
+  function vigilarTamano() {
+    if (observador || typeof ResizeObserver !== "function") return;
+    observador = new ResizeObserver(() => { if (video) aplicarMarco(); });
+    observador.observe(pantalla);
+  }
+
+  // Mientras se ajusta: la página completa, escalada para caber, y encima un recuadro cuyos bordes se
+  // arrastran; lo que queda fuera del recuadro se oscurece.
+  function vistaAjuste() {
+    const caja = cajaVideo(), a = ajuste;
+    const W = (caja && caja.clientWidth) || 1, H = (caja && caja.clientHeight) || 1, M = 18;
+    const s = Math.max(0.05, Math.min((W - 2 * M) / a.V, (H - 2 * M) / a.A));
+    return { s: s, tx: (W - a.V * s) / 2, ty: (H - a.A * s) / 2 };
+  }
+  function pintarAjuste() {
+    const a = ajuste, caja = cajaVideo(), ifr = caja && caja.querySelector("iframe");
+    if (!a || !ifr) return;
+    const v = vistaAjuste();
+    ifr.style.width = a.V + "px"; ifr.style.height = a.A + "px";
+    ifr.style.transform = "translate(" + v.tx + "px," + v.ty + "px) scale(" + v.s + ")";
+    ifr.style.clipPath = "";
+    caja.classList.add("con-marco");
+    const m = pantalla.querySelector(".fn-aj-marco");
+    if (!m) return;
+    const [x, y, w, h] = a.r;
+    m.style.left = (v.tx + x * v.s) + "px"; m.style.top = (v.ty + y * v.s) + "px";
+    m.style.width = (w * v.s) + "px"; m.style.height = (h * v.s) + "px";
+  }
+  // Mueve un borde (t, b, l, r), una esquina (tl, tr, bl, br) o el recuadro completo (m), en pixeles de la página
+  function moverBorde(borde, dx, dy) {
+    const a = ajuste;
+    if (!a) return;
+    const lim = (n, lo, hi) => Math.max(lo, Math.min(hi, n)), MIN_W = 80, MIN_H = 45;
+    let [x, y, w, h] = a.r, x2 = x + w, y2 = y + h;
+    if (borde === "m") { x = lim(x + dx, 0, a.V - w); y = lim(y + dy, 0, a.A - h); x2 = x + w; y2 = y + h; }
+    else {
+      if (/l/.test(borde)) x = lim(x + dx, 0, x2 - MIN_W);
+      if (/r/.test(borde)) x2 = lim(x2 + dx, x + MIN_W, a.V);
+      if (/t/.test(borde)) y = lim(y + dy, 0, y2 - MIN_H);
+      if (/b/.test(borde)) y2 = lim(y2 + dy, y + MIN_H, a.A);
+    }
+    a.r = [x, y, x2 - x, y2 - y];
+    pintarAjuste();
+  }
+
+  const BORDES = [
+    ["t", "Borde de arriba"], ["b", "Borde de abajo"], ["l", "Borde izquierdo"], ["r", "Borde derecho"],
+    ["tl", "Esquina de arriba a la izquierda"], ["tr", "Esquina de arriba a la derecha"],
+    ["bl", "Esquina de abajo a la izquierda"], ["br", "Esquina de abajo a la derecha"]
+  ];
+  function abrirAjuste() {
+    const caja = cajaVideo();
+    if (!video || !caja || ajuste) return;
+    salirDePantallaCompleta();
+    const W = caja.clientWidth, H = caja.clientHeight, m = video.marco;
+    // Sin ajuste, la página se dibuja un poco más alta que la pantalla: así cabe completo un reproductor grande
+    const V = m ? m.v[0] : Math.round(W), A = m ? m.v[1] : Math.max(Math.round(H), Math.round(W * 0.75));
+    ajuste = { V: V, A: A, r: m ? m.r.slice() : [0, 0, V, A] };
+    const capa = document.createElement("div");
+    capa.className = "fn-ajuste";
+    capa.innerHTML = '<div class="fn-aj-marco">' +
+      '<button type="button" class="fn-aj-mover" data-borde="m" aria-label="Recuadro completo: con las flechas lo mueves"></button>' +
+      BORDES.map(([k, t]) => '<button type="button" class="fn-aj-asa fn-aj-' + k + '" data-borde="' + k + '" aria-label="' + t + ': muévelo con las flechas"></button>').join("") +
+      '</div>';
+    pantalla.appendChild(capa);
+    raiz.classList.add("ajustando");
+    // Arrastrar con el dedo o el ratón: se mide desde donde empezó (el borde no se despega del dedo)
+    let arrastre = null;
+    capa.addEventListener("pointerdown", e => {
+      const asa = e.target.closest("[data-borde]");
+      if (!asa || !ajuste) return;
+      e.preventDefault();
+      capa.setPointerCapture(e.pointerId);
+      arrastre = { id: e.pointerId, borde: asa.dataset.borde, x: e.clientX, y: e.clientY, r: ajuste.r.slice() };
+    });
+    capa.addEventListener("pointermove", e => {
+      if (!arrastre || e.pointerId !== arrastre.id || !ajuste) return;
+      const s = vistaAjuste().s;
+      ajuste.r = arrastre.r.slice();
+      moverBorde(arrastre.borde, (e.clientX - arrastre.x) / s, (e.clientY - arrastre.y) / s);
+    });
+    const soltar = e => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; };
+    capa.addEventListener("pointerup", soltar);
+    capa.addEventListener("pointercancel", soltar);
+    capa.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); cerrarAjuste(true); return; }
+      const asa = e.target.closest("[data-borde]");
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!asa || !d || !ajuste) return;
+      e.preventDefault();
+      const paso = (e.shiftKey ? 20 : 4) / vistaAjuste().s;
+      moverBorde(asa.dataset.borde, d[0] * paso, d[1] * paso);
+    });
+    claveCuerpo = "";
+    pintarPantalla();   // abajo aparece la barra del ajuste: Ver todo · Cancelar · Listo
+    pintarAjuste();
+    const primero = capa.querySelector('[data-borde="t"]');
+    if (primero) primero.focus({ preventScroll: true });
+  }
+
+  // Listo: se guarda el recuadro. Si abarca la página completa, el sitio queda sin ajuste.
+  function cerrarAjuste(guardarlo) {
+    const a = ajuste;
+    if (!a) return;
+    ajuste = null;
+    raiz.classList.remove("ajustando");
+    const capa = pantalla.querySelector(".fn-ajuste");
+    if (capa) capa.remove();
+    if (guardarlo && video) {
+      const [x, y, w, h] = a.r;
+      const todo = w >= a.V * 0.98 && h >= a.A * 0.98;
+      video.marco = todo ? null : { v: [Math.round(a.V), Math.round(a.A)], r: [x, y, w, h].map(n => Math.round(n)) };
+      guardarMarco(video.url, video.marco);
+      if (typeof avisar === "function") avisar(video.marco ? "Listo: este sitio se verá así cada vez" : "Listo: este sitio se verá completo");
+    }
+    aplicarMarco();
+    claveCuerpo = "";
+    pintarPantalla();
+    const b = raiz.querySelector('[data-fn="ajustar"]');
+    if (b) b.focus({ preventScroll: true });
+  }
+  function ajusteVerTodo() {
+    if (!ajuste) return;
+    ajuste.r = [0, 0, ajuste.V, ajuste.A];
+    pintarAjuste();
   }
 
   /* ---------- Lo que se ve debajo de la película ---------- */
   function htmlHerramientas() {
     const yt = esYoutube(video.url);
+    if (ajuste) return '<div class="fn-aj-barra" role="group" aria-label="Ajustar pantalla">' +
+        '<p class="fn-aj-ayuda">Mueve los bordes hasta que solo quede la película. La app lo recuerda para este sitio.</p>' +
+        '<div class="fn-herramientas">' +
+          '<button type="button" class="fn-herr" data-fn="ajTodo">Ver todo</button>' +
+          '<button type="button" class="fn-herr" data-fn="ajCancelar">Cancelar</button>' +
+          '<button type="button" class="fn-herr fn-aj-listo" data-fn="ajListo">' + ICONOS.listo + '<span>Listo</span></button>' +
+        '</div></div>';
     return '<div class="fn-herramientas">' +
-        (yt ? "" : '<button type="button" class="fn-herr" data-fn="recorte" aria-pressed="false">' + ICONOS.recorte + '<span>Recortar orilla</span></button>') +
+        (yt ? "" : '<button type="button" class="fn-herr" data-fn="ajustar">' + ICONOS.ajustar + '<span>Ajustar pantalla</span></button>') +
         '<a class="fn-herr" href="' + escH(video.original || video.url) + '" target="_blank" rel="noopener">' + ICONOS.externo + '<span>Abrir aparte</span><span class="sr-solo"> (en otra pestaña)</span></a>' +
       '</div>' +
-      (yt ? "" : '<p class="fn-aviso">¿Se ve en blanco? Usa «Abrir aparte».</p>');
+      (yt ? "" : '<p class="fn-aviso">' + (video.marco ? "" : "¿Se ven las barras del sitio? Usa «Ajustar pantalla» una vez: la app lo recuerda. ") + "¿Se ve en blanco? Usa «Abrir aparte».</p>");
   }
 
   // Sin la película puesta: un solo botón para verla (o, sin enlace, para saber dónde)
@@ -352,7 +536,7 @@
     if (!p) { guardar(CLAVE, null); cerrarPantalla(); return; }
     if (video && video.titulo !== p.titulo) quitarPelicula();
     const corriendo = enCurso(f);
-    const clave = [p.titulo, f.inicio, corriendo, video ? 1 : 0, limitado() ? 1 : 0].join("|");
+    const clave = [p.titulo, f.inicio, corriendo, video ? (ajuste ? 3 : video.marco ? 2 : 1) : 0, limitado() ? 1 : 0].join("|");
     if (clave !== claveCuerpo) {
       cuerpo.innerHTML = htmlCuerpo(f, p, corriendo);
       claveCuerpo = clave;
@@ -462,6 +646,7 @@
   function minimizar() {
     if (!raiz || raiz.hidden) return;
     if (!video || terminada || !actual()) { cerrarPantalla(); return; }
+    if (ajuste) cerrarAjuste(false);
     salirDePantallaCompleta();
     const r = pantalla.getBoundingClientRect();
     pantalla.style.width = r.width + "px";
@@ -541,7 +726,10 @@
       return;
     }
     if (accion === "completa") { pantallaCompleta(); return; }
-    if (accion === "recorte") { recortar(b); return; }
+    if (accion === "ajustar") { abrirAjuste(); return; }
+    if (accion === "ajTodo") { ajusteVerTodo(); return; }
+    if (accion === "ajCancelar") { cerrarAjuste(false); return; }
+    if (accion === "ajListo") { cerrarAjuste(true); return; }
     if (accion === "termine" && f) {
       quitarPelicula();
       marcarVista(f);
