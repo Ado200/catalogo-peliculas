@@ -315,6 +315,42 @@ try {
     await ctx.close();
   }
 
+  // ===== 6b. Mapa del mundo: los países, en cualquier idioma, y «Mapa de viaje» con su mapa =====
+  {
+    const { ctx, pagina, errores } = await abrir({ oscuro: false });
+    await entrar(pagina);
+    const nombres = await pagina.evaluate(() => ["United States of America", "EE. UU.", "US", "Northern Ireland", "Soviet Union", "Belgium", "Canada", "Hong Kong"]
+      .map(t => normPais(t) + ":" + codigoPais(t)).join("|"));
+    await ok(nombres === "Estados Unidos:US|Estados Unidos:US|Estados Unidos:US|Reino Unido:GB|Unión Soviética:RU|Bélgica:BE|Canadá:CA|Hong Kong:HK",
+      "Los países se reconocen en español, en inglés (TMDB) o con su código: " + nombres, pagina);
+    const sinRepetir = await pagina.evaluate(() => JSON.stringify(paisesDe({ pais: "England, United Kingdom / Francia" })));
+    await ok(sinRepetir === '["Reino Unido","Francia"]', "Un país que llega con dos nombres cuenta una vez: " + sinRepetir, pagina);
+    await pagina.evaluate(() => abrirMapaViaje());
+    await pagina.waitForTimeout(1200);
+    const mapa = await pagina.evaluate(() => {
+      const v = document.getElementById("mapaViaje");
+      // Cada país con estado tiene su trazo y su punto (oculto si el país se ve): cada código cuenta una vez
+      const de = clase => [...new Set([...v.querySelectorAll("." + clase + "[data-c]")].map(x => x.dataset.c))].sort().join(",");
+      return { paises: v.querySelectorAll("path[data-c]").length, visto: de("mm-visto"), catalogo: de("mm-catalogo"), chips: v.querySelectorAll(".pais-chip").length };
+    });
+    await ok(mapa.paises > 200 && mapa.visto === "MX,US" && mapa.catalogo === "ES" && mapa.chips === 3,
+      "«Mapa de viaje» pinta lo visto (México, Estados Unidos) y lo que falta por ver (España) " + JSON.stringify(mapa), pagina);
+    await pagina.click('#mapaViaje [data-mm-region="europa"]');
+    await pagina.waitForTimeout(700);
+    const caja = await pagina.getAttribute("#mapaViaje svg", "viewBox");
+    await ok(!caja.startsWith("0 0 "), "«Europa» acerca el mapa (viewBox " + caja + ")", pagina);
+    await pagina.evaluate(() => document.querySelector('#mapaViaje path[data-c="ES"]').dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await pagina.waitForTimeout(400);
+    await ok(/^España \(1\)/.test(await pagina.textContent("#paisDetalle h4")) && await pagina.evaluate(() => document.querySelectorAll("#mapaViaje .mm-sel > *").length === 1),
+      "Al tocar España en el mapa se marca y salen sus películas", pagina);
+    await pagina.evaluate(() => { document.getElementById("mapaViaje").remove(); FichaCine.abrirPasaporte(); });
+    await pagina.waitForTimeout(1200);
+    const pasaporte = await pagina.evaluate(() => [...new Set([...document.querySelectorAll("#fcPasaporte .mm-visto[data-c]")].map(x => x.dataset.c))].sort().join(","));
+    await ok(pasaporte === "MX,US", "El Pasaporte pinta los países de sus sellos: " + pasaporte, pagina);
+    await ok(!errores.length, "Sin errores en el mapa" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
   // ===== 7. Computadora =====
   {
     const { ctx, pagina, errores } = await abrir({ ancho: 1366, alto: 900 });

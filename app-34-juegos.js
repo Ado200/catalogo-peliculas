@@ -248,8 +248,10 @@
         texto = "Sal de tu zona: algo de " + e.nombre.toLowerCase(); icono = "adn";
         hechos = delMes.filter(p => e.re.test(String(p.genero || ""))).length; sub = "Es el rasgo que menos ves.";
       } else if (r.tipo === "pais") {
-        texto = "Viaja a " + r.pais; icono = "globo";
-        hechos = delMes.filter(p => paisesDe(p).includes(r.pais)).length; sub = "Todavía no tienes su sello en tu pasaporte.";
+        // normPais: un reto guardado antes con el nombre en inglés («Belgium») cuenta igual que «Bélgica»
+        const destino = typeof normPais === "function" ? normPais(r.pais) : r.pais;
+        texto = "Viaja a " + destino; icono = "globo";
+        hechos = delMes.filter(p => paisesDe(p).includes(destino)).length; sub = "Todavía no tienes su sello en tu pasaporte.";
       } else if (r.tipo === "pendiente") {
         if (!sug) return null;
         const dias = Math.max(30, Math.round((fechaDeISO(hoyIso()) - fechaDeISO(r.desde)) / 864e5));

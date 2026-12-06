@@ -1005,10 +1005,31 @@
       '<div class="capsula-stats"><div><b>' + vistas.length + '</b><span>funciones</span></div>' +
       '<div><b>' + paises.size + '</b><span>' + (paises.size === 1 ? 'país' : 'países') + '</span></div>' +
       '<div><b>' + Math.round(minutosTotal / 60) + ' h</b><span>de cine</span></div></div>' +
+      (window.MapaMundo && paises.size ? '<h4>Tu mapa</h4><div class="mm-pasaporte" data-fc-mapa></div>' +
+        '<p class="mm-pie"><span>Cada país que visitas con el cine se pinta.</span><button type="button" data-fc-viaje>Mapa de viaje</button></p>' : '') +
       (sellos ? '<h4>Sellos</h4><div class="fc-sellos">' + sellos + '</div>' : '') +
       '<h4>Tus boletos</h4><div class="fc-talones">' + boletos + '</div>');
     const v = document.getElementById("fcPasaporte");
+    // El mapa del mundo (app-40): los países de tus sellos, pintados; al tocar uno se abre en «Mapa de viaje»
+    const cajaMapa = v && v.querySelector("[data-fc-mapa]");
+    if (cajaMapa) {
+      const estados = {};
+      paises.forEach((n, nombre) => { const c = typeof codigoPais === "function" ? codigoPais(nombre) : ""; if (c) estados[c] = "visto"; });
+      const visitados = Object.keys(estados).length;
+      MapaMundo.dibujar(cajaMapa, {
+        estados,
+        etiqueta: "Mapa del mundo con " + visitados + (visitados === 1 ? " país visitado" : " países visitados") + " con el cine.",
+        info: c => {
+          if (!estados[c]) return "Aún sin sello";
+          const n = [...paises.entries()].filter(([nombre]) => codigoPais(nombre) === c).reduce((s, [, k]) => s + k, 0);
+          return n + (n === 1 ? " función" : " funciones");
+        },
+        alTocar: c => { if (estados[c] && typeof abrirMapaViaje === "function") { v.remove(); abrirMapaViaje(c); } },
+        sinMapa: "Tus sellos están abajo."
+      });
+    }
     if (v) v.addEventListener("click", e => {
+      if (e.target.closest("[data-fc-viaje]")) { v.remove(); if (typeof abrirMapaViaje === "function") abrirMapaViaje(); return; }
       const b = e.target.closest("[data-fc-abrir]");
       if (!b) return;
       const p = Nucleo.datos.peliculas().find(x => x.titulo === b.dataset.fcAbrir);

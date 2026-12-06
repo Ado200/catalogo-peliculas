@@ -1114,7 +1114,6 @@ body[data-pestana="pendientes"] .aviso-opciones::-webkit-scrollbar-thumb { backg
 #lista.animo-activo [data-i].animo-match{box-shadow:0 0 0 2px var(--animo),0 8px 20px rgba(0,0,0,.12)}
 .paises-grid{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .pais-chip{padding:5px 10px;border-radius:999px;font-size:12px;background:rgba(118,118,128,.14);color:var(--gris)}
-.pais-chip.visto{background:var(--acento,#34c759);color:#fff;font-weight:600}
 .carta-caja{padding:10px 0;border-bottom:1px solid rgba(0,0,0,.08)}
 .carta-caja p{margin:4px 0 0;font-size:14px}
 .racha{margin:4px 16px}

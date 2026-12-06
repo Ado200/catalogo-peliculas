@@ -193,46 +193,186 @@ function marcarAnimo() {
   });
 }
 
-/* ---------- Etapa 3a: mapa de viaje cinematográfico ---------- */
-const PAISES_MAPA = ["Estados Unidos", "México", "Francia", "Italia", "España", "Japón", "Corea del Sur", "India",
-  "Brasil", "Reino Unido", "Alemania", "China", "Argentina", "Canadá", "Irán", "Australia", "Rusia", "Suecia"];
-
+/* ---------- Países: el mismo país escrito de muchas formas ---------- */
+// La columna «pais» llega en español («Estados Unidos»), en inglés, como la da TMDB («United States of America»),
+// o como código («US»). codigoPais() da su código ISO de dos letras (el del mapa) y normPais() su nombre en español:
+// el que da el navegador (Intl.DisplayNames), salvo los países que ya no existen, que conservan el suyo.
+// Sin Intl.DisplayNames (navegadores muy viejos) se usa la lista corta PAIS_ALIAS, como antes.
 const PAIS_ALIAS = {
   "United States of America": "Estados Unidos", "United States": "Estados Unidos", "USA": "Estados Unidos", "EE. UU.": "Estados Unidos",
   "Mexico": "México", "Spain": "España", "France": "Francia", "Italy": "Italia", "Japan": "Japón",
   "South Korea": "Corea del Sur", "Korea": "Corea del Sur", "Germany": "Alemania", "United Kingdom": "Reino Unido",
   "Brazil": "Brasil", "Canada": "Canadá", "Iran": "Irán", "Russia": "Rusia", "Sweden": "Suecia"
 };
+// Otros nombres que el navegador no conoce: abreviaturas, partes de un país y los nombres propios de TMDB
+const PAISES_OTROS = [
+  ["US", "EE. UU.", "EEUU", "EUA", "USA", "United States of America", "Estados Unidos de América"],
+  ["GB", "UK", "Inglaterra", "Escocia", "Gales", "Irlanda del Norte", "Gran Bretaña", "England", "Scotland", "Wales", "Northern Ireland", "Great Britain"],
+  ["KR", "Corea", "Korea", "Republic of Korea"], ["KP", "North Korea"], ["RU", "Russian Federation"],
+  ["CZ", "República Checa", "Czech Republic"], ["NL", "Holanda", "Holland"], ["MM", "Birmania", "Burma"],
+  ["SZ", "Suazilandia", "Swaziland"], ["MK", "Macedonia"], ["CI", "Costa de Marfil", "Ivory Coast", "Cote D'Ivoire"],
+  ["TR", "Turkey"], ["VN", "Viet Nam"], ["SY", "Syrian Arab Republic"], ["LY", "Libyan Arab Jamahiriya"],
+  ["PS", "Palestinian Territory", "Territorios Palestinos"], ["LA", "Lao People's Democratic Republic"],
+  ["HK", "Hong Kong SAR China"], ["MO", "Macau"], ["BA", "Bosnia and Herzegovina"], ["TT", "Trinidad and Tobago"],
+  ["CG", "Congo"], ["CD", "Zaire", "RD Congo", "Democratic Republic of the Congo"], ["VA", "Vaticano", "Vatican", "Holy See"],
+  // Como se dicen en España (el índice usa los nombres de México y de inglés)
+  ["SA", "Arabia Saudí"], ["SZ", "Esuatini"], ["TL", "Timor-Leste", "East Timor"], ["GG", "Guernesey"]
+];
+// Países que ya no existen: se muestran con su nombre y en el mapa se pintan en el de hoy
+const PAISES_DE_ANTES = [
+  ["RU", "Unión Soviética", "Soviet Union", "URSS", "USSR"],
+  ["CZ", "Checoslovaquia", "Czechoslovakia"],
+  ["RS", "Yugoslavia"],
+  ["RS", "Serbia y Montenegro", "Serbia and Montenegro"],
+  ["DE", "Alemania Occidental", "West Germany", "RFA"],
+  ["DE", "Alemania Oriental", "East Germany", "German Democratic Republic", "RDA"]
+];
+// Los códigos ISO de los países de hoy (y Kosovo), de dos en dos: el índice solo pregunta por estos.
+// (El navegador también nombra la Unión Europea, la Unión Soviética, las Canarias…: esos no son países del mapa)
+const CODIGOS_PAIS = "ADAEAFAGAIALAMAOAQARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBVBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGSGTGUGWGYHKHMHNHRHTHUIDIEILIMINIOIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTFTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUMUSUYUZVAVCVEVGVIVNVUWFWSXKXKYEYTZAZMZW";
+const NOMBRE_PAIS = { CI: "Costa de Marfil", MM: "Myanmar" };
+let paisIndice = null, paisNombres = null, paisCodigos = null;
+const paisMemo = new Map();
+
+function clavePais(t) {
+  return String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+// Se arma la primera vez que hace falta (unos milisegundos): nombre sin acentos → { c: código, nombre si es de antes }
+function indicePaises() {
+  if (paisIndice) return paisIndice;
+  const i = new Map();
+  const poner = (texto, valor) => { const k = clavePais(texto); if (k && !i.has(k)) i.set(k, valor); };
+  PAISES_DE_ANTES.forEach(([c, nombre, ...otros]) => [nombre, ...otros].forEach(t => poner(t, { c, nombre })));
+  PAISES_OTROS.forEach(([c, ...otros]) => otros.forEach(t => poner(t, { c })));
+  paisCodigos = new Set(CODIGOS_PAIS.match(/../g));
+  try {
+    paisNombres = new Intl.DisplayNames(["es-MX"], { type: "region", fallback: "none" });
+    const ingles = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+    paisCodigos.forEach(c => [paisNombres.of(c), ingles.of(c)].forEach(t => { if (t) poner(t, { c }); }));
+  } catch (e) { paisNombres = null; }
+  return (paisIndice = i);
+}
+// { c: "US", nombre: "Estados Unidos" }, o null si no se reconoce
+function paisInfo(texto) {
+  const t = String(texto || "").trim();
+  if (!t) return null;
+  if (paisMemo.has(t)) return paisMemo.get(t);
+  const i = indicePaises();
+  const r = paisCodigos.has(t) ? { c: t } : i.get(clavePais(t));
+  const nombre = r ? (r.nombre || (paisNombres ? nombrePais(r.c) : "")) : "";
+  const out = nombre ? { c: r.c, nombre } : null;
+  paisMemo.set(t, out);
+  return out;
+}
+function nombrePais(c) {
+  indicePaises();
+  return NOMBRE_PAIS[c] || (paisNombres && paisNombres.of(c)) || c;
+}
+function codigoPais(texto) {
+  const r = paisInfo(texto);
+  return r ? r.c : "";
+}
 function normPais(c) {
   const x = String(c || "").trim();
-  return PAIS_ALIAS[x] || x;
+  const r = paisInfo(x);
+  return r ? r.nombre : (PAIS_ALIAS[x] || x);
 }
 function paisesDe(p) {
-  return String(p.pais || "").split(/[,\/]/).map(x => normPais(x)).filter(Boolean);
+  return [...new Set(String(p.pais || "").split(/[,\/]/).map(x => normPais(x)).filter(Boolean))];
 }
 
-function abrirMapaViaje() {
-  const mapa = {};
+/* ---------- Etapa 3a: mapa de viaje cinematográfico ---------- */
+// «Mapa de viaje»: el mapa del mundo (app-40) con tus países pintados y, debajo, la lista de países.
+// inicial: el código de un país para abrir con él elegido (lo usa el Pasaporte al tocar un país).
+function abrirMapaViaje(inicial) {
+  const marcas = Nucleo.datos.marcas();
+  // Por nombre (lo que se ve en la lista); cada nombre sabe su código para el mapa
+  const grupos = {};
   Nucleo.datos.peliculas().forEach(p => {
-    const o = Nucleo.datos.marcas()[p.titulo] || {};
-    paisesDe(p).forEach(c => {
-      mapa[c] = mapa[c] || { total: 0, vistas: 0, films: [] };
-      mapa[c].total++;
-      if (o.vista) mapa[c].vistas++;
-      mapa[c].films.push(p);
+    const vista = !!(marcas[p.titulo] || {}).vista;
+    paisesDe(p).forEach(nombre => {
+      const g = grupos[nombre] = grupos[nombre] || { nombre, c: codigoPais(nombre), total: 0, vistas: 0, films: [] };
+      g.total++;
+      if (vista) g.vistas++;
+      g.films.push(p);
     });
   });
-  const paises = Object.keys(mapa).sort((x, y) => x.localeCompare(y, "es"));
-  const visitados = paises.filter(c => mapa[c].vistas > 0).length;
-  const sugerido = paises.filter(c => mapa[c].vistas === 0).sort((x, y) => mapa[y].total - mapa[x].total)[0];
+  const nombres = Object.keys(grupos).sort((x, y) => x.localeCompare(y, "es"));
+  const visitados = nombres.filter(c => grupos[c].vistas > 0).length;
+  const sugerido = nombres.filter(c => grupos[c].vistas === 0).sort((x, y) => grupos[y].total - grupos[x].total)[0];
+  // Por código, para pintar el mapa (la Unión Soviética y Rusia caen en el mismo país; una película cuenta una vez)
+  const porCodigo = {};
+  nombres.forEach(n => {
+    const g = grupos[n];
+    if (!g.c) return;
+    const x = porCodigo[g.c] = porCodigo[g.c] || { films: new Set(), grupos: [] };
+    g.films.forEach(p => x.films.add(p));
+    x.grupos.push(g);
+  });
+  Object.values(porCodigo).forEach(x => {
+    x.total = x.films.size;
+    x.vistas = [...x.films].filter(p => (marcas[p.titulo] || {}).vista).length;
+  });
+  const estados = {};
+  Object.keys(porCodigo).forEach(c => { estados[c] = porCodigo[c].vistas ? "visto" : "catalogo"; });
+  const plural = (n, una, varias) => n + " " + (n === 1 ? una : varias);
+  const etiquetaChip = g => g.nombre + ": " + plural(g.total, "película", "películas") + (g.vistas ? ", " + plural(g.vistas, "vista", "vistas") : ", ninguna vista");
+
   abrirVentanaSimple("mapaViaje", "Mapa de viaje",
-    '<p class="meta">Has visto películas de ' + visitados + ' de ' + paises.length + ' países de tu catálogo. Toca un país para ver sus películas.</p>' +
-    '<div class="paises-grid">' + paises.map(c =>
-      '<button type="button" class="pais-chip' + (mapa[c].vistas ? ' visto' : '') + '" data-pais="' + esc(c) + '">' +
-      esc(c) + ' · ' + mapa[c].total + '</button>').join("") + '</div>' +
+    '<p class="meta">Has visto películas de ' + visitados + ' de ' + plural(nombres.length, "país", "países") + ' de tu catálogo.</p>' +
+    '<div data-mm-viaje></div>' +
+    '<p class="meta mm-ayuda">Toca un país del mapa o de la lista para ver sus películas.</p>' +
+    '<div class="paises-grid">' + nombres.map(n => {
+      const g = grupos[n];
+      return '<button type="button" class="pais-chip' + (g.vistas ? ' visto' : '') + (g.c ? '' : ' sin-mapa') + '" data-pais="' + esc(n) + '" aria-pressed="false" aria-label="' + esc(etiquetaChip(g)) + '">' +
+        '<i class="mm-muestra" aria-hidden="true"></i>' + esc(n) + ' · ' + g.total + '</button>';
+    }).join("") + '</div>' +
     (sugerido ? '<p class="pais-sugerencia">Te sugiero <b>' + esc(sugerido) + '</b>, donde aún no has visto ninguna.</p>' : '') +
-    '<div id="paisDetalle"></div>');
+    '<div id="paisDetalle" aria-live="polite"></div>');
   const ventana = document.getElementById("mapaViaje");
+  const cajaVentana = ventana.querySelector(".ayuda-caja");
+  if (cajaVentana) cajaVentana.classList.add("mm-ventana");
+
+  const detalle = document.getElementById("paisDetalle");
+  const pintarDetalle = (titulo, films) => {
+    detalle.innerHTML = '<h4>' + esc(titulo) + ' (' + films.length + ')</h4>' +
+      films.map(p => {
+        const o = marcas[p.titulo] || {};
+        const estado = o.vista ? "✓ vista" : o.pendiente ? "⏳ pendiente" : "sin ver";
+        return '<button type="button" class="explorar-item" data-titulo="' + esc(p.titulo) + '"><b>' + esc(p.titulo) +
+          '</b><span class="meta">' + esc(p["año"] || "") + ' · ' + estado + '</span></button>';
+      }).join("");
+  };
+  const marcarChips = c => ventana.querySelectorAll(".pais-chip").forEach(b => b.setAttribute("aria-pressed", String(!!c && grupos[b.dataset.pais] && grupos[b.dataset.pais].c === c)));
+  // Un país del mapa: todas sus películas (si llegó con dos nombres, las de los dos)
+  const elegirCodigo = (c, desdeMapa) => {
+    marcarChips(c);
+    const x = porCodigo[c];
+    if (!x) {
+      detalle.innerHTML = '<h4>' + esc(nombrePais(c)) + '</h4><p class="meta mm-nada">Aún no tienes películas de aquí en tu catálogo.</p>';
+    } else {
+      pintarDetalle(x.grupos.map(g => g.nombre).join(" y "), [...x.films]);
+    }
+    if (desdeMapa && detalle.scrollIntoView) detalle.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+
+  const mapa = window.MapaMundo ? MapaMundo.dibujar(ventana.querySelector("[data-mm-viaje]"), {
+    estados,
+    regiones: true,
+    leyenda: [["visto", "Viste algo de ahí"], ["catalogo", "Tienes algo por ver"], ["", "Sin películas"]],
+    etiqueta: "Mapa del mundo: viste películas de " + plural(visitados, "país", "países") + "; " +
+      plural(nombres.length - visitados, "país tiene", "países tienen") + " películas por ver en tu catálogo.",
+    info: c => {
+      const x = porCodigo[c];
+      if (!x) return "Sin películas en tu catálogo";
+      return plural(x.total, "película", "películas") + (x.vistas ? " · " + plural(x.vistas, "vista", "vistas") : " · ninguna vista");
+    },
+    alTocar: c => elegirCodigo(c, true),
+    sinMapa: "La lista de abajo tiene todos tus países.",
+    seleccion: inicial || ""
+  }) : null;
+  if (inicial) elegirCodigo(inicial, false);
+
   ventana.addEventListener("click", e => {
     const pais = e.target.closest("[data-pais]");
     const peli = e.target.closest("[data-titulo]");
@@ -243,15 +383,11 @@ function abrirMapaViaje() {
       return;
     }
     if (!pais) return;
-    const c = pais.dataset.pais;
-    const films = mapa[c].films;
-    document.getElementById("paisDetalle").innerHTML = '<h4>' + esc(c) + ' (' + films.length + ')</h4>' +
-      films.map(p => {
-        const o = Nucleo.datos.marcas()[p.titulo] || {};
-        const estado = o.vista ? "✓ vista" : o.pendiente ? "⏳ pendiente" : "sin ver";
-        return '<button type="button" class="explorar-item" data-titulo="' + esc(p.titulo) + '"><b>' + esc(p.titulo) +
-          '</b><span class="meta">' + esc(p["año"] || "") + ' · ' + estado + '</span></button>';
-      }).join("");
+    const g = grupos[pais.dataset.pais];
+    if (!g) return;
+    ventana.querySelectorAll(".pais-chip").forEach(b => b.setAttribute("aria-pressed", String(b === pais)));
+    pintarDetalle(g.nombre, g.films);
+    if (mapa) mapa.seleccionar(g.c, { mover: true });
   });
 }
 
