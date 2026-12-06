@@ -1,6 +1,6 @@
 /* ===== El Oráculo · módulo app-28 =====
    Un solo lugar para decidir qué ver: tres preguntas (tiempo, compañía y ánimo) y tres
-   tarjetas con su porcentaje de afinidad, cada una con «Empezar» y «Otra». Desde ahí,
+   tarjetas con su porcentaje de afinidad, cada una con «Ver película» y «Otra». Desde ahí,
    «Duelo» (dos frente a frente) o «Torneo» (cuatro, semifinales y final). Las series se
    proponen por capítulo. Los accesos que ya existían lo abren con su pregunta resuelta:
    Para esta noche, ¿Cómo te sientes?, Sorpresa / Al azar, Noche temática y Duelo.
@@ -322,7 +322,7 @@
         '<p class="or-linea">' + esc(linea) + '</p>' +
         (x.razones.length ? '<ul class="or-razones">' + x.razones.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul>' : "") +
         '<div class="or-tarjeta-acciones">' +
-          '<button type="button" class="or-empezar" data-or="empezar" data-i="' + i + '">' + (x.c.ep && x.c.vistos ? "Seguir" : "Empezar") + '</button>' +
+          '<button type="button" class="or-empezar" data-or="empezar" data-i="' + i + '">' + botonVer(x) + '</button>' +
           '<button type="button" class="or-otra" data-or="otra" data-i="' + i + '" aria-label="Otra en lugar de «' + esc(p.titulo) + '»">Otra</button>' +
         '</div>' +
       '</div>' +
@@ -359,6 +359,12 @@
     const a = animos().find(x => x.id === r.animo);
     return [r.tiempo === "noche" ? "Hasta las " + terminaA(r.minutos) : t ? t.texto : "", r.persona ? "con " + r.persona : c ? c.texto.toLowerCase() : "", a ? a.texto.replace(/^\S+\s/, "").toLowerCase() : ""].filter(Boolean).join(" · ");
   }
+
+  // «Ver película» (o «Seguir» / «Empezar»): el mismo nombre que en la ficha y en Tu Hoy
+  const botonVer = x => {
+    const seguir = !!(x.c.ep && x.c.vistos);
+    return window.ModoFuncion && ModoFuncion.etiqueta ? ModoFuncion.etiqueta(x.c.p, seguir) : seguir ? "Seguir" : "Empezar";
+  };
 
   /* ---------- Duelo y torneo ---------- */
   function empezarDuelo(dos) {
@@ -434,7 +440,7 @@
           '<p class="or-marca-ganadora">' + (estado.torneo ? "Ganó el torneo" : "Ganó el duelo") + '</p>' +
           '<h2 class="or-titulo" id="orTitulo" tabindex="-1">' + esc(p.titulo) + '</h2>' +
           '<p class="or-sub">' + esc([x.c.ep ? "T" + x.c.ep.temporada + " · E" + x.c.ep.episodio : "", durTexto(x.c.dur), x.c.serie ? "" : "termina a las " + terminaA(x.c.dur)].filter(Boolean).join(" · ")) + '</p>' +
-          '<button type="button" class="or-empezar or-grande" data-or="empezarGanadora">' + (x.c.ep && x.c.vistos ? "Seguir" : "Empezar") + '</button>' +
+          '<button type="button" class="or-empezar or-grande" data-or="empezarGanadora">' + botonVer(x) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="or-pie"><button type="button" class="or-secundario" data-or="volverResultados">Ver las tres</button><button type="button" class="or-secundario" data-or="reiniciar">Volver a preguntar</button></div>';

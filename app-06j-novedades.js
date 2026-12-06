@@ -5,7 +5,7 @@
 (function () {
   const NOVEDADES = [
     { id: "ver-pelicula", titulo: "«Ver película» ahora sí pone la película", items: [
-      "Un solo botón: «Ver película» en la ficha (o «Empezar» en Tu Hoy y en el Oráculo) abre la sala con tu película puesta y te dice a qué hora termina.",
+      "Un solo botón, «Ver película», igual en la ficha, en Tu Hoy y en el Oráculo: abre la sala con tu película puesta y te dice a qué hora termina.",
       "Toca «×» para volver a la app: la película sigue en una barra abajo. Tócala para regresar donde ibas.",
       "Pantalla completa arriba, o pon el celular de lado. Si la página trae un menú a la izquierda, «Recortar orilla» lo esconde; si no se ve, «Abrir aparte».",
       "Al terminar, «Terminé» la marca como vista. Si la estabas volviendo a ver, guarda la fecha en tu diario.",

@@ -46,6 +46,9 @@
   // El enlace para verla aquí mismo (columna «link»), el mismo que usaba el reproductor flotante
   const urlDe = p => (p && typeof urlReproducible === "function" ? urlReproducible(p.link) : "");
   const esYoutube = u => /youtube\.com\/embed/.test(u);
+  // El nombre del botón que abre la sala, igual en toda la app: «Ver película» si hay enlace, «Seguir» en una
+  // serie que vas viendo y «Empezar» si no hay enlace (la función corre y la sala dice dónde verla)
+  const etiqueta = (p, seguir) => seguir ? "Seguir" : urlDe(p) ? (serie(p) ? "Ver episodio" : "Ver película") : "Empezar";
   // Sin enlace: la página de TMDB con sus plataformas (columna donde_ver_link) o la búsqueda en JustWatch
   function dondeVer(p) {
     const lista = String(p.donde_ver || p.plataformas || "").split(/[;,]/).map(x => x.trim()).filter(Boolean).slice(0, 3);
@@ -272,7 +275,7 @@
 
   // Sin la película puesta: un solo botón para verla (o, sin enlace, para saber dónde)
   function htmlVer(p) {
-    if (urlDe(p)) return '<div class="fn-pie"><button type="button" class="fn-boton fn-principal" data-fn="ver">' + ICONOS.play + (serie(p) ? "Ver el episodio" : "Ver película") + '</button></div>';
+    if (urlDe(p)) return '<div class="fn-pie"><button type="button" class="fn-boton fn-principal" data-fn="ver">' + ICONOS.play + etiqueta(p) + '</button></div>';
     const d = dondeVer(p);
     return '<div class="fn-pie"><a class="fn-boton fn-principal" href="' + escH(d.url) + '" target="_blank" rel="noopener">Dónde verla' + ICONOS.externo + '<span class="sr-solo"> (se abre en otra pestaña)</span></a>' +
       (d.texto ? '<p class="fn-nota">' + escH(d.texto) + '</p>' : "") + '</div>';
@@ -695,6 +698,6 @@
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   setTimeout(refrescar, 0);
 
-  window.ModoFuncion = { empezar, ver, puedeVer: p => !!urlDe(p), abrir: abrirPantalla, actual, avisos, responder, temaPeli };
+  window.ModoFuncion = { empezar, ver, puedeVer: p => !!urlDe(p), etiqueta, abrir: abrirPantalla, actual, avisos, responder, temaPeli };
   if (window.Nucleo && Nucleo.registrar) Nucleo.registrar("funcion", { version: "2.0", emite: [], escucha: ["marcas:cambiadas", "tuhoy:propuesta", "tema:cambiado"] });
 })();

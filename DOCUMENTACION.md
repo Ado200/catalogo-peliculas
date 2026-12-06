@@ -144,7 +144,7 @@ Los bloques que Tu Hoy reemplaza («Para esta noche», el encabezado anterior y 
 
 `app-28-oraculo.js` y `estilos-oraculo.css`. Una hoja oscura que hace tres preguntas: **cuánto tiempo tienes**, **con quién la ves** y **qué se te antoja**. Responde con tres tarjetas, cada una con su porcentaje de afinidad (50 a 99 %) y sus razones: si cabe en tu tiempo y a qué hora termina, tu promedio en ese género, cuánto lleva en pendientes, con quién la tenías planeada o en qué capítulo vas.
 
-- Cada tarjeta tiene «Empezar» (abre la ficha o la serie) y «Otra».
+- Cada tarjeta tiene «Ver película» (abre la sala con la película puesta) y «Otra». Dice «Seguir» en una serie que vas viendo y «Empezar» si el título no tiene enlace.
 - **Duelo:** dos pendientes, eliges una. **Torneo de 4:** semifinales y final. La ganadora queda marcada como elegida.
 - **Ordenar el catálogo con este ánimo:** aplica el ánimo elegido a la lista de Películas.
 - La última elección se guarda en `localStorage` (`oraculo_ultimo`).
@@ -177,7 +177,7 @@ Los accesos de siempre ahora abren el Oráculo con su pregunta ya resuelta:
 
 ## Modo Función, tema de la película y computadora
 
-**Modo Función: la sala** (`app-31-funcion.js`, `estilos-funcion.css`). Ver una película es un solo botón: **«Ver película»** en la ficha («Ver serie» en las series), «Empezar» en Tu Hoy y en el Oráculo, o pedírselo a Estela («ponla»). Abre una pantalla oscura con la luz del póster y la película puesta ahí mismo, con tu enlace de la columna `link`. Debajo: «Función de las 9:40 p. m. · termina a las 11:47 p. m.», el avance, «Terminé» y «Cancelar función».
+**Modo Función: la sala** (`app-31-funcion.js`, `estilos-funcion.css`). Ver una película es un solo botón, **«Ver película»**, con el mismo nombre en la ficha («Ver serie» en las series), en Tu Hoy y en el Oráculo; también puedes pedírselo a Estela («ponla»). En Tu Hoy y el Oráculo dice «Seguir» en una serie que vas viendo y «Empezar» si el título no tiene enlace (`ModoFuncion.etiqueta`). Abre una pantalla oscura con la luz del póster y la película puesta ahí mismo, con tu enlace de la columna `link`. Debajo: «Función de las 9:40 p. m. · termina a las 11:47 p. m.», el avance, «Terminé» y «Cancelar función».
 
 - Arriba, **pantalla completa**. Debajo de la película, **«Recortar orilla»** (esconde el menú lateral de la página, en tres pasos) y **«Abrir aparte»**, por si esa página no deja verla dentro de la app.
 - Con el celular de lado, la película ocupa toda la pantalla.

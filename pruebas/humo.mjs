@@ -286,6 +286,11 @@ try {
         cine: !!fc.querySelector('[data-fc="cine"]') || /Modo cine/.test(fc.textContent) };
     });
     await ok(ficha.boton === "Ver película" && !ficha.empezar && !ficha.cine, "Ficha: un solo «Ver película», sin «Empezar función» ni «Modo cine» " + JSON.stringify(ficha), pagina);
+    const nombres = await pagina.evaluate(() => {
+      const coco = Nucleo.datos.peliculas().find(p => p.titulo === "Coco"), roma = Nucleo.datos.peliculas().find(p => p.titulo === "Roma");
+      return ModoFuncion.etiqueta(coco) + "|" + ModoFuncion.etiqueta(roma) + "|" + ModoFuncion.etiqueta(coco, true);
+    });
+    await ok(nombres === "Ver película|Empezar|Seguir", "Tu Hoy y el Oráculo usan el mismo nombre: " + nombres, pagina);
     await pagina.click("#btnVerPelicula");
     await pagina.waitForTimeout(900);
     const sala = await pagina.evaluate(() => {

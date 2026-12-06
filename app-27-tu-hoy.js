@@ -225,7 +225,7 @@
           '</div>' +
         '</div>' +
         '<div class="dc-acciones">' +
-          '<button type="button" class="dc-empezar" data-dc="empezar"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>' + (x.ep ? "Seguir" : "Empezar") + '</button>' +
+          '<button type="button" class="dc-empezar" data-dc="empezar"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>' + (window.ModoFuncion ? ModoFuncion.etiqueta(x.p, !!x.ep) : x.ep ? "Seguir" : "Empezar") + '</button>' +
           (opciones.length > 1 ? '<button type="button" class="dc-otra" data-dc="otra" aria-label="Otra opción (' + ((indice % opciones.length) + 1) + ' de ' + opciones.length + ')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Otra</button>' : "") +
           '<button type="button" class="dc-oraculo" data-dc="oraculo"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/></svg>Ayúdame a elegir</button>' +
         '</div>' +
