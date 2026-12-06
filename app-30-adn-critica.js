@@ -350,6 +350,6 @@
   }, true);   // captura: app-06c detiene el clic en la barra antes de que llegue al botón
 
   window.EstelaCritica = { abrir: abrirCritica, pendientes, redactar };
-  window.AdnCinefilo = { abrir: abrirAdn, calcular: adn };
+  window.AdnCinefilo = { abrir: abrirAdn, calcular: adn, EJES };
   if (window.Nucleo) Nucleo.registrar("adn-critica", { version: "1.0", emite: [], escucha: [] });
 })();
