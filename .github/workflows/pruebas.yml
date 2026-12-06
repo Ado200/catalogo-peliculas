@@ -1,0 +1,54 @@
+name: Pruebas automáticas
+
+# En cada PR (y con el botón «Run workflow» de la pestaña Actions): revisa que el código no tenga errores
+# de escritura, que no falte ningún archivo y que la app arranque en un navegador de verdad, también sin
+# conexión. Si algo falla, el PR lo muestra con una ✗ y deja capturas en «Artifacts».
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar herramientas
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+
+      # Si el PR no trae el paquete armado no es grave: al fusionar, «Versionar la app automáticamente»
+      # lo vuelve a armar. Aquí se arma igual para probar exactamente lo que quedará publicado.
+      - name: Revisar si el paquete está al día
+        run: |
+          node herramientas/empaquetar.mjs --comprobar || echo "::warning::paquete.js o paquete.css no están al día. Al fusionar se arman solos; para probar lo mismo, aquí se arman de nuevo."
+
+      - name: Armar el paquete
+        run: node herramientas/empaquetar.mjs
+
+      - name: Revisiones rápidas
+        run: node pruebas/revisar.mjs
+
+      - name: Prueba en el navegador
+        run: node pruebas/humo.mjs
+
+      - name: Guardar las capturas de lo que falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-de-las-pruebas
+          path: pruebas/resultados/
+          if-no-files-found: ignore
