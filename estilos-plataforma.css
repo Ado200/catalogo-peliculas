@@ -1,26 +1,26 @@
 /* ===== Fase 7 · Plataforma: agregar desde cualquier app (app-35) =====
-   La hoja usa la piel oscura de las hojas .or (estilos-oraculo.css); aquí solo lo propio, con prefijo ag-. */
+   La hoja usa la piel de las hojas .or (estilos-oraculo.css), clara u oscura según el tema; aquí solo lo propio, con prefijo ag-. */
 
 .ag-campo { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
 .ag-campo label { font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--or-gris); }
 .ag-fila { display: flex; gap: 8px; }
 .ag-fila input {
   flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 14px;
-  border: 1px solid var(--or-borde); background: rgba(255, 255, 255, .06); color: var(--or-texto);
+  border: 1px solid var(--or-borde); background: var(--or-campo); color: var(--or-texto);
   font: inherit; font-size: 16px;
 }
-.ag-fila input::placeholder { color: rgba(255, 255, 255, .5); }
+.ag-fila input::placeholder { color: rgb(var(--or-tinta) / .5); }
 .ag-fila input:focus { outline: 2px solid var(--or-acento-claro); outline-offset: 1px; }
 .ag-fila .or-secundario { flex: 0 0 auto; min-height: 46px; }
 
 .ag-resumen { margin: 4px 0 10px; font-size: 15px; font-weight: 700; color: var(--or-texto); }
 .ag-lista { margin-bottom: 8px; }
-.ag-insignia { margin: 0 0 4px; font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: #8be3b0; }
-.ag-tarjeta .or-tarjeta-acciones .or-otra[aria-pressed="true"] { background: rgba(139, 227, 176, .2); color: #c9f4da; }
+.ag-insignia { margin: 0 0 4px; font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--or-bien); }
+.ag-tarjeta .or-tarjeta-acciones .or-otra[aria-pressed="true"] { background: color-mix(in srgb, var(--or-bien) 20%, transparent); color: var(--or-bien-fuerte); }
 
 .ag-nuevo {
   margin-top: 14px; padding: 14px; border-radius: 20px; display: flex; flex-direction: column; gap: 12px;
-  border: 1px dashed rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .04);
+  border: 1px dashed rgb(var(--or-tinta) / .24); background: rgb(var(--or-tinta) / .04);
 }
 .ag-nuevo .ag-resumen { margin: 0; }
 .ag-check { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--or-texto); cursor: pointer; }
@@ -28,12 +28,12 @@
 .ag-agregar { width: 100%; }
 .or .ag-agregar:disabled { opacity: .5; cursor: default; }
 .ag-nota { margin: 0; font-size: 14px; line-height: 1.45; color: var(--or-gris); }
-.ag-error { margin: 0; font-size: 14px; line-height: 1.4; color: #ffb4ab; }
+.ag-error { margin: 0; font-size: 14px; line-height: 1.4; color: var(--or-mal); }
 .ag-error:empty { display: none; }
 
-.ag-hecho { padding: 16px; border-radius: 20px; background: rgba(139, 227, 176, .1); border: 1px solid rgba(139, 227, 176, .35); }
+.ag-hecho { padding: 16px; border-radius: 20px; background: color-mix(in srgb, var(--or-bien) 10%, transparent); border: 1px solid color-mix(in srgb, var(--or-bien) 35%, transparent); }
 .ag-hecho .ag-nota { margin: 0 0 14px; }
-.ag-hecho-titulo { margin: 0 0 4px; font-size: 17px; line-height: 1.3; font-weight: 750; color: #c9f4da; overflow-wrap: anywhere; }
+.ag-hecho-titulo { margin: 0 0 4px; font-size: 17px; line-height: 1.3; font-weight: 750; color: var(--or-bien-fuerte); overflow-wrap: anywhere; }
 
 .ag-origen { margin: 18px 0 0; font-size: 13.5px; color: var(--or-gris); }
 .ag-origen a { color: var(--or-acento-claro); font-weight: 650; }

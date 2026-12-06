@@ -1,14 +1,23 @@
 /* ===== El Oráculo (app-28-oraculo.js): hoja para decidir qué ver.
-   Siempre oscura (es un momento «de sala de cine»), con texto blanco y acentos violeta
-   que cumplen contraste AA. ===== */
+   La misma hoja (.or) la usan Estela crítica, ADN, Diario, Logros, Retos, Trivia, Seis grados y «Agregar».
+   Sigue el tema de la app: oscura con el tema oscuro y clara con el claro (paleta clara al final).
+   Todo color sale de las variables --or-*; las capas translúcidas usan rgb(var(--or-tinta) / alfa).
+   Texto y acentos cumplen contraste AA en los dos temas. ===== */
 .or { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; }
 .or[hidden] { display: none; }
 body.oraculo-abierto { overflow: hidden; }
 .or-fondo { position: absolute; inset: 0; background: rgba(3, 4, 10, .6); opacity: 0; transition: opacity .22s ease; }
 .or.abierto .or-fondo { opacity: 1; }
-.or-hoja {
+/* Paleta oscura. La foto de la ganadora la conserva en los dos temas: siempre va sobre imagen oscurecida. */
+.or-hoja, .or-ganadora {
   --or-acento: #6655f5; --or-acento-claro: #c9c1ff; --or-texto: #f4f3ff; --or-gris: #b3b1c9;
-  --or-vidrio: rgba(255, 255, 255, .08); --or-borde: rgba(255, 255, 255, .12);
+  --or-fuerte: #fff; --or-suave: #dedcf0; --or-tinta: 255 255 255;
+  --or-vidrio: rgba(255, 255, 255, .08); --or-vidrio-hover: rgba(255, 255, 255, .12); --or-borde: rgba(255, 255, 255, .12);
+  --or-campo: rgba(255, 255, 255, .06); --or-elegido: rgba(102, 85, 245, .28); --or-boton2: rgba(255, 255, 255, .14);
+  --or-boton: #fff; --or-boton-texto: #0c0d18; --or-foco: #fff; --or-sombra: rgba(0, 0, 0, .4); --or-esquema: dark;
+  --or-bien: #86efac; --or-bien-fuerte: #c9f4da; --or-mal: #fca5a5; --or-oro: #fde68a;
+}
+.or-hoja {
   position: relative; width: 100%; max-width: 620px; max-height: calc(100% - 24px);
   display: flex; flex-direction: column; overflow: hidden;
   border-radius: 28px 28px 0 0; color: var(--or-texto);
@@ -28,7 +37,7 @@ body.oraculo-abierto { overflow: hidden; }
 }
 .or button { font: inherit; color: inherit; cursor: pointer; }
 .or button > * { pointer-events: none; }
-.or button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.or button:focus-visible { outline: 2px solid var(--or-foco); outline-offset: 3px; }
 
 /* Cabecera */
 .or-cabeza { display: flex; align-items: center; gap: 8px; padding: 14px 14px 4px 18px; min-height: 56px; }
@@ -40,13 +49,13 @@ body.oraculo-abierto { overflow: hidden; }
 .or-marca { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--or-acento-claro); }
 .or-pasos { display: flex; gap: 6px; list-style: none; margin: 0 0 0 10px; padding: 0; }
 .or-pasos[hidden] { display: none; }
-.or-pasos li { width: 18px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .18); transition: background .25s ease, width .25s ease; }
+.or-pasos li { width: 18px; height: 4px; border-radius: 2px; background: rgb(var(--or-tinta) / .18); transition: background .25s ease, width .25s ease; }
 .or-pasos li.hecho { background: var(--or-acento-claro); width: 26px; }
-.or-pasos li.actual { background: rgba(201, 193, 255, .5); width: 26px; }
+.or-pasos li.actual { background: color-mix(in srgb, var(--or-acento-claro) 50%, transparent); width: 26px; }
 
 /* Cuerpo */
 .or-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 22px; }
-.or-titulo { margin: 6px 0 4px; font-size: 28px; line-height: 1.12; font-weight: 780; letter-spacing: -.022em; color: #fff; outline: none; }
+.or-titulo { margin: 6px 0 4px; font-size: 28px; line-height: 1.12; font-weight: 780; letter-spacing: -.022em; color: var(--or-fuerte); outline: none; }
 .or-sub { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--or-gris); }
 .or-sub-chico { margin: 18px 0 8px; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
 
@@ -61,15 +70,15 @@ body.oraculo-abierto { overflow: hidden; }
 }
 .or-opcion:nth-child(2) { animation-delay: .04s; } .or-opcion:nth-child(3) { animation-delay: .08s; }
 .or-opcion:nth-child(4) { animation-delay: .12s; } .or-opcion:nth-child(5) { animation-delay: .16s; } .or-opcion:nth-child(6) { animation-delay: .2s; }
-.or-opcion:hover { background: rgba(255, 255, 255, .12); }
+.or-opcion:hover { background: var(--or-vidrio-hover); }
 .or-opcion:active { transform: scale(.97); }
-.or-opcion[aria-pressed="true"] { border-color: var(--or-acento-claro); background: rgba(102, 85, 245, .28); }
-.or-opcion-texto { font-size: 17px; font-weight: 700; color: #fff; }
+.or-opcion[aria-pressed="true"] { border-color: var(--or-acento-claro); background: var(--or-elegido); }
+.or-opcion-texto { font-size: 17px; font-weight: 700; color: var(--or-fuerte); }
 .or-opcion-sub { font-size: 13px; line-height: 1.35; color: var(--or-gris); }
 .or-opciones-animo .or-opcion { min-height: 72px; justify-content: center; }
 .or-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .or-chip { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--or-borde); background: var(--or-vidrio); font-size: 15px; font-weight: 650; }
-.or-chip[aria-pressed="true"] { border-color: var(--or-acento-claro); background: rgba(102, 85, 245, .28); }
+.or-chip[aria-pressed="true"] { border-color: var(--or-acento-claro); background: var(--or-elegido); }
 
 /* Resultados */
 .or-tarjetas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -79,23 +88,23 @@ body.oraculo-abierto { overflow: hidden; }
   animation: orEntra .4s var(--ease-fluido, ease) both; animation-delay: calc(var(--i, 0) * .07s);
 }
 .or-tarjeta.or-cambia { animation: orCambia .36s var(--ease-fluido, ease) both; }
-.or-poster { flex: 0 0 80px; width: 80px; height: 120px; border-radius: 14px; object-fit: cover; background: rgba(255, 255, 255, .1); box-shadow: 0 10px 22px rgba(0, 0, 0, .4); }
-.or-sin-poster { display: grid; place-items: center; font-size: 30px; font-weight: 800; color: rgba(255, 255, 255, .8); }
+.or-poster { flex: 0 0 80px; width: 80px; height: 120px; border-radius: 14px; object-fit: cover; background: rgb(var(--or-tinta) / .1); box-shadow: 0 10px 22px var(--or-sombra); }
+.or-sin-poster { display: grid; place-items: center; font-size: 30px; font-weight: 800; color: rgb(var(--or-tinta) / .8); }
 .or-info { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 .or-afinidad { margin: 0 0 4px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; color: var(--or-gris); }
 .or-afinidad span {
   display: inline-grid; place-items: center; min-width: 50px; height: 24px; padding: 0 8px; border-radius: 999px;
   font-size: 13px; font-weight: 800; color: #fff; background: var(--or-acento);
 }
-.or-nombre { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 750; color: #fff; overflow-wrap: anywhere; }
+.or-nombre { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 750; color: var(--or-fuerte); overflow-wrap: anywhere; }
 .or-linea { margin: 3px 0 0; font-size: 13.5px; color: var(--or-gris); overflow-wrap: anywhere; }
-.or-razones { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.35; color: #dedcf0; }
+.or-razones { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.35; color: var(--or-suave); }
 .or-razones li { position: relative; padding-left: 14px; margin-top: 2px; }
 .or-razones li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: var(--or-acento-claro); }
 .or-tarjeta-acciones { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
 .or-empezar, .or-otra, .or-secundario { border: 0; border-radius: 999px; min-height: 42px; padding: 0 16px; font-size: 15px; font-weight: 700; }
-.or-empezar { background: #fff; color: #0c0d18 !important; flex: 1 1 auto; }
-.or-otra { background: rgba(255, 255, 255, .14); }
+.or-empezar { background: var(--or-boton); color: var(--or-boton-texto) !important; flex: 1 1 auto; }
+.or-otra { background: var(--or-boton2); }
 .or-pie { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .or-secundario { background: var(--or-vidrio); border: 1px solid var(--or-borde); }
 .or-nota { margin: 14px 0 0; }
@@ -112,46 +121,46 @@ body.oraculo-abierto { overflow: hidden; }
   animation: orEntra .36s var(--ease-fluido, ease) both;
 }
 .or-lado:last-child { animation-delay: .06s; }
-.or-lado img, .or-lado .or-sin-poster { width: 100%; max-width: 180px; aspect-ratio: 2 / 3; height: auto; border-radius: 16px; object-fit: cover; background: rgba(255, 255, 255, .1); box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
-.or-lado-nombre { font-size: 16px; font-weight: 750; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+.or-lado img, .or-lado .or-sin-poster { width: 100%; max-width: 180px; aspect-ratio: 2 / 3; height: auto; border-radius: 16px; object-fit: cover; background: rgb(var(--or-tinta) / .1); box-shadow: 0 14px 30px var(--or-sombra); }
+.or-lado-nombre { font-size: 16px; font-weight: 750; line-height: 1.2; color: var(--or-fuerte); overflow-wrap: anywhere; }
 .or-lado-dato { font-size: 13px; color: var(--or-gris); }
 .or-lado:hover { border-color: var(--or-acento-claro); }
-.or-lado.gana { transform: scale(1.04); border-color: var(--or-acento-claro); background: rgba(102, 85, 245, .3); }
+.or-lado.gana { transform: scale(1.04); border-color: var(--or-acento-claro); background: var(--or-elegido); }
 .or-lado.pierde { transform: scale(.94); opacity: .35; }
 
 /* Cuadro del torneo (tipo Mundial): una fila por ronda, la que se juega resaltada */
-.or-cuadro { margin-top: 18px; padding: 12px 6px; border-radius: 18px; border: 1px solid var(--or-borde); background: rgba(255, 255, 255, .04); display: grid; gap: 10px; }
+.or-cuadro { margin-top: 18px; padding: 12px 6px; border-radius: 18px; border: 1px solid var(--or-borde); background: rgb(var(--or-tinta) / .04); display: grid; gap: 10px; }
 .or-cuadro-fila { display: flex; justify-content: space-around; }
 .or-cuadro-par { display: flex; gap: 3px; padding: 3px; border-radius: 9px; transition: box-shadow .2s ease; }
 .or-cuadro-par.actual { box-shadow: 0 0 0 2px var(--or-acento-claro); }
-.or-cuadro-casilla { width: 26px; height: 39px; border-radius: 5px; overflow: hidden; display: grid; place-items: center; font-size: 12px; font-weight: 750; color: #fff; background: rgba(255, 255, 255, .12); transition: opacity .3s ease, filter .3s ease; }
+.or-cuadro-casilla { width: 26px; height: 39px; border-radius: 5px; overflow: hidden; display: grid; place-items: center; font-size: 12px; font-weight: 750; color: var(--or-fuerte); background: rgb(var(--or-tinta) / .12); transition: opacity .3s ease, filter .3s ease; }
 .or-cuadro-casilla img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .or-cuadro-casilla.fuera { opacity: .3; filter: grayscale(1); }
-.or-cuadro-casilla.vacia { background: none; border: 1px dashed rgba(255, 255, 255, .3); }
-.or-camino { margin: -6px 0 14px; font-size: 14px; line-height: 1.4; color: #e4e2f3; }
+.or-cuadro-casilla.vacia { background: none; border: 1px dashed rgb(var(--or-tinta) / .3); }
+.or-camino { margin: -6px 0 14px; font-size: 14px; line-height: 1.4; color: var(--or-suave); }
 
 /* Maratón: hora de inicio, cuántas o de qué saga, y el plan hora por hora con sus pausas */
 .or-maraton-ajustes { display: grid; gap: 10px; margin: 0 0 16px; }
 .or-hora { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 15px; font-weight: 650; }
-.or-hora input { min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--or-borde); background: var(--or-vidrio); color: #fff; font: inherit; font-weight: 750; font-variant-numeric: tabular-nums; color-scheme: dark; }
-.or-hora input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.or-hora input { min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--or-borde); background: var(--or-vidrio); color: var(--or-fuerte); font: inherit; font-weight: 750; font-variant-numeric: tabular-nums; color-scheme: var(--or-esquema); }
+.or-hora input:focus-visible { outline: 2px solid var(--or-foco); outline-offset: 2px; }
 .or-plan { list-style: none; margin: 0; padding: 0; }
 .or-plan-peli { display: flex; align-items: center; gap: 12px; padding: 8px 0; animation: orEntra .3s ease both; }
 .or-plan-hora { flex: 0 0 48px; display: grid; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--or-acento-claro); }
 .or-plan-hh { font-size: 15px; font-weight: 750; }
 .or-plan-ap { font-size: 11.5px; font-weight: 650; letter-spacing: .02em; color: var(--or-gris); }
-.or-plan-poster { flex: 0 0 40px; width: 40px; height: 60px; border-radius: 8px; object-fit: cover; background: rgba(255, 255, 255, .12); }
+.or-plan-poster { flex: 0 0 40px; width: 40px; height: 60px; border-radius: 8px; object-fit: cover; background: rgb(var(--or-tinta) / .12); }
 .or-plan-poster.or-sin-poster { font-size: 18px; }
 .or-plan-texto { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
-.or-plan-nombre { font-size: 15.5px; font-weight: 700; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+.or-plan-nombre { font-size: 15.5px; font-weight: 700; line-height: 1.25; color: var(--or-fuerte); overflow-wrap: anywhere; }
 .or-plan-dato { font-size: 13px; color: var(--or-gris); }
 .or-plan .or-otra { flex: 0 0 auto; min-height: 38px; padding: 0 14px; font-size: 14px; }
-.or-plan-pausa { width: fit-content; margin: 2px 0 2px 60px; padding: 6px 12px; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, .24); font-size: 13px; font-weight: 650; color: var(--or-gris); }
-.or-plan-comida { border-style: solid; border-color: rgba(250, 204, 21, .45); background: rgba(250, 204, 21, .08); color: #fde68a; }
+.or-plan-pausa { width: fit-content; margin: 2px 0 2px 60px; padding: 6px 12px; border-radius: 10px; border: 1px dashed rgb(var(--or-tinta) / .24); font-size: 13px; font-weight: 650; color: var(--or-gris); }
+.or-plan-comida { border-style: solid; border-color: rgba(250, 204, 21, .45); background: rgba(250, 204, 21, .08); color: var(--or-oro); }
 .or-pie-maraton .or-secundario { flex: 1 1 auto; }
 
 /* Ganadora */
-.or-ganadora { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; min-height: 260px; display: flex; align-items: flex-end; background: linear-gradient(160deg, #2a2560, #10101c); }
+.or-ganadora { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; min-height: 260px; display: flex; align-items: flex-end; color: var(--or-texto); background: linear-gradient(160deg, #2a2560, #10101c); }
 .or-ganadora-fondo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) saturate(1.3); transform: scale(1.3); }
 .or-ganadora.con-fondo .or-ganadora-fondo { filter: none; transform: none; }
 .or-ganadora::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 8, 16, .2), rgba(8, 8, 16, .88)); }
@@ -177,3 +186,22 @@ body.contraste-alto .or-opcion, body.contraste-alto .or-tarjeta, body.contraste-
 body.contraste-alto .or-cuadro, body.contraste-alto .or-cuadro-casilla.vacia { border-color: #fff; }
 body.contraste-alto .or-cuadro-par.actual { box-shadow: 0 0 0 2px #fff; }
 body.contraste-alto .or-hora input, body.contraste-alto .or-plan-pausa { border-color: #fff; }
+
+/* ===== Tema claro: la misma hoja con fondo claro, texto oscuro, acentos violeta oscuro y botón principal oscuro
+   (el inverso del tema oscuro). Alto contraste y premiere siguen oscuros. ===== */
+body:not(.oscuro):not(.contraste-alto) .or-fondo { background: rgba(20, 18, 40, .38); }
+body:not(.oscuro):not(.contraste-alto) .or-hoja {
+  --or-acento-claro: #5442d9; --or-texto: #1d1b33; --or-gris: #5c5a73;
+  --or-fuerte: #12111f; --or-suave: #3d3b55; --or-tinta: 29 27 51;
+  --or-vidrio: rgba(255, 255, 255, .82); --or-vidrio-hover: #fff; --or-borde: rgba(29, 27, 51, .12);
+  --or-campo: #fff; --or-elegido: rgba(102, 85, 245, .12); --or-boton2: rgba(29, 27, 51, .07);
+  --or-boton: #1d1b33; --or-boton-texto: #fff; --or-foco: #5442d9; --or-sombra: rgba(29, 27, 51, .2); --or-esquema: light;
+  --or-bien: #15803d; --or-bien-fuerte: #14532d; --or-mal: #b91c1c; --or-oro: #854d0e;
+  --lg-bloq-1: #ededf4; --lg-bloq-2: #d4d3e0; --lg-bloq-tinta: rgba(29, 27, 51, .5);
+  background:
+    radial-gradient(120% 60% at 15% 0%, rgba(102, 85, 245, .16), transparent 60%),
+    radial-gradient(90% 50% at 100% 20%, rgba(34, 211, 238, .12), transparent 60%),
+    #f7f7fb;
+  box-shadow: 0 -12px 40px rgba(20, 18, 40, .16);
+}
+body:not(.oscuro):not(.contraste-alto) .or-plan-comida { border-color: rgba(202, 138, 4, .45); background: rgba(250, 204, 21, .14); }

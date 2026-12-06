@@ -151,17 +151,18 @@
 
   const COLORES_NIVEL = { bronce: ["#f0b27a", "#8d4f22", "#fff"], plata: ["#f4f6f9", "#8e97a5", "#1f2937"], oro: ["#ffe59a", "#d18a0c", "#4a2f00"] };
   function medalla(l, px) {
-    const [c1, c2, tinta] = l.ok ? COLORES_NIVEL[l.nivel] : ["#4b4d5e", "#262735", "rgba(255,255,255,.55)"];
+    // Bloqueada: los colores salen de la hoja (tema claro u oscuro); fuera de la hoja, los oscuros de siempre
+    const [c1, c2, tinta] = l.ok ? COLORES_NIVEL[l.nivel] : ["var(--lg-bloq-1, #4b4d5e)", "var(--lg-bloq-2, #262735)", "var(--lg-bloq-tinta, rgba(255,255,255,.55))"];
     const id = "md-" + l.id + (px || 64);
     const pct = l.ok ? 1 : l.v / l.meta;
     const r = 31, circ = 2 * Math.PI * r;
     return '<svg class="lg-svg" viewBox="0 0 68 68" width="' + (px || 64) + '" height="' + (px || 64) + '" aria-hidden="true">' +
-      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
-      (l.ok ? "" : '<circle cx="34" cy="34" r="' + r + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/>' +
-        (pct > 0 ? '<circle cx="34" cy="34" r="' + r + '" fill="none" stroke="#c9c1ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (circ * pct).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 34 34)"/>' : "")) +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:' + c1 + '"/><stop offset="1" style="stop-color:' + c2 + '"/></linearGradient></defs>' +
+      (l.ok ? "" : '<circle cx="34" cy="34" r="' + r + '" fill="none" style="stroke:rgb(var(--or-tinta, 255 255 255) / .12)" stroke-width="3"/>' +
+        (pct > 0 ? '<circle cx="34" cy="34" r="' + r + '" fill="none" style="stroke:var(--or-acento-claro, #c9c1ff)" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (circ * pct).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 34 34)"/>' : "")) +
       '<circle cx="34" cy="34" r="27" fill="url(#' + id + ')"/>' +
-      '<circle cx="34" cy="34" r="22.5" fill="none" stroke="' + (l.ok ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.14)") + '" stroke-width="1.4"/>' +
-      '<g transform="translate(22 22)" fill="none" stroke="' + tinta + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[l.icono] + '</g>' +
+      '<circle cx="34" cy="34" r="22.5" fill="none" style="stroke:' + (l.ok ? "rgba(255,255,255,.55)" : "rgb(var(--or-tinta, 255 255 255) / .14)") + '" stroke-width="1.4"/>' +
+      '<g transform="translate(22 22)" fill="none" style="stroke:' + tinta + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[l.icono] + '</g>' +
     '</svg>';
   }
 

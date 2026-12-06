@@ -2277,6 +2277,9 @@ body.contraste-alto .tablero-pill.local { color: #ffc766; }
 body.contraste-alto .dg-ok { color: #7cf2a0; }
 body.contraste-alto .dg-warn { color: #ffc766; }
 body.contraste-alto .salud .alerta { color: #ff8a80; }
+/* Botones blancos (sobre foto, en la sala y en «Tu año»): con alto contraste, «color: inherit» los dejaba blanco sobre blanco */
+body.contraste-alto .dc-empezar, body.contraste-alto .fn-principal, body.contraste-alto .ta-primario,
+body.contraste-alto .hero-principal, body.contraste-alto .ia-boton-primario { color: #000; }
 
 /* Fase 2 · Ventana Yo: accesos en columna */
 .yo-accesos { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
