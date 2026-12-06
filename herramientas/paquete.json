@@ -9,7 +9,8 @@
     "estilos-cerebro.css",
     "estilos-funcion.css",
     "estilos-escritorio.css",
-    "estilos-memoria.css"
+    "estilos-memoria.css",
+    "estilos-plataforma.css"
   ],
   "codigo": [
     "app-00-nucleo.js",
@@ -87,6 +88,7 @@
     "app-32-escritorio.js",
     "app-33-memoria.js",
     "app-34-juegos.js",
+    "app-35-recibir.js",
     "app-19-pantalla-genero.js"
   ]
 }
