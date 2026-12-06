@@ -16,7 +16,7 @@ El catálogo de películas es un proyecto personal mantenido por **Adox**, de fo
 
 **Avisos en el teléfono (opcional).** Si enciendes «Avisos en el teléfono», el navegador te pide permiso para mostrar notificaciones. La app guarda en tu teléfono una agenda con los títulos de tus planes, tus estrenos y tu racha de trivia de los próximos días, y es el propio teléfono el que muestra los avisos. Esa agenda no sale de tu dispositivo y se borra al apagar el interruptor. El permiso se puede quitar cuando quieras en los ajustes del navegador.
 
-**Lo que compartes con la app.** Si compartes un enlace o un texto con «Mi catálogo» desde otra app, se usa solo para buscar ese título en tu catálogo. Si tocas «Agregar a tu hoja», se escribe en la hoja del catálogo únicamente el título: ni el enlace ni el resto del texto.
+**Lo que compartes con la app.** Si desde otra app compartes un enlace o un texto con el catálogo, se usa solo para buscar ese título en tu catálogo. Si tocas «Agregar a tu hoja», se escribe en la hoja del catálogo únicamente el título: ni el enlace ni el resto del texto.
 
 **Datos del catálogo.** Títulos, sinopsis, reparto, tráilers y temas. Son datos públicos de películas y no contienen información personal.
 

@@ -218,7 +218,7 @@ Datos que se guardan en el navegador: `memoria_colores` (colores de los pósters
 
 ## Agregar desde cualquier app
 
-En Android, con la app instalada desde Chrome, **Mi catálogo** aparece en el menú **Compartir** de otras apps (IMDb, Netflix, YouTube, Letterboxd, el navegador…). Al compartir algo (`app-35-recibir.js`):
+En Android, con la app instalada desde Chrome, el catálogo aparece en el menú **Compartir** de otras apps (IMDb, Netflix, YouTube, Letterboxd, el navegador…). Al compartir algo (`app-35-recibir.js`):
 
 - Se abre una hoja que entiende lo que llegó: saca el título y el año del texto o del enlace (también de los enlaces de TMDB, Letterboxd y JustWatch) y quita el nombre del sitio y palabras como «Tráiler oficial».
 - Si ya está en tu catálogo, dice **«Ya la tienes»** y ofrece «Ver ficha» y «Pendiente». Si se parece a algo (otro año, una letra distinta, el título en otro idioma), pregunta **«¿Es esta?»**.
