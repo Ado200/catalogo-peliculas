@@ -119,6 +119,17 @@ body.oraculo-abierto { overflow: hidden; }
 .or-lado.gana { transform: scale(1.04); border-color: var(--or-acento-claro); background: rgba(102, 85, 245, .3); }
 .or-lado.pierde { transform: scale(.94); opacity: .35; }
 
+/* Cuadro del torneo (tipo Mundial): una fila por ronda, la que se juega resaltada */
+.or-cuadro { margin-top: 18px; padding: 12px 6px; border-radius: 18px; border: 1px solid var(--or-borde); background: rgba(255, 255, 255, .04); display: grid; gap: 10px; }
+.or-cuadro-fila { display: flex; justify-content: space-around; }
+.or-cuadro-par { display: flex; gap: 3px; padding: 3px; border-radius: 9px; transition: box-shadow .2s ease; }
+.or-cuadro-par.actual { box-shadow: 0 0 0 2px var(--or-acento-claro); }
+.or-cuadro-casilla { width: 26px; height: 39px; border-radius: 5px; overflow: hidden; display: grid; place-items: center; font-size: 12px; font-weight: 750; color: #fff; background: rgba(255, 255, 255, .12); transition: opacity .3s ease, filter .3s ease; }
+.or-cuadro-casilla img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.or-cuadro-casilla.fuera { opacity: .3; filter: grayscale(1); }
+.or-cuadro-casilla.vacia { background: none; border: 1px dashed rgba(255, 255, 255, .3); }
+.or-camino { margin: -6px 0 14px; font-size: 14px; line-height: 1.4; color: #e4e2f3; }
+
 /* Ganadora */
 .or-ganadora { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; min-height: 260px; display: flex; align-items: flex-end; background: linear-gradient(160deg, #2a2560, #10101c); }
 .or-ganadora-fondo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) saturate(1.3); transform: scale(1.3); }
@@ -143,3 +154,5 @@ body.oraculo-abierto { overflow: hidden; }
 }
 body.contraste-alto .or-hoja { background: #000; }
 body.contraste-alto .or-opcion, body.contraste-alto .or-tarjeta, body.contraste-alto .or-lado { border-color: #fff; }
+body.contraste-alto .or-cuadro, body.contraste-alto .or-cuadro-casilla.vacia { border-color: #fff; }
+body.contraste-alto .or-cuadro-par.actual { box-shadow: 0 0 0 2px #fff; }

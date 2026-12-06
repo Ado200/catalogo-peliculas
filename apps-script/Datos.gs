@@ -7,7 +7,9 @@
 
    Qué hace:
    1. Hoja principal: llena fondo, logo, donde_ver, donde_ver_link,
-      calificacion_tmdb y clasificacion de cada película o serie con tmdb_id.
+      calificacion_tmdb, clasificacion y etiquetas (las palabras clave de TMDB,
+      con las que la app calcula el tono de cada título) de cada película o
+      serie con tmdb_id.
       Las filas con tmdb_id «manual» reciben su número si hay UNA sola
       coincidencia exacta de título y año (si no, se quedan en «manual»).
    2. Pestaña «series»: vuelve a buscar las series que quedaron «no encontrada»,
@@ -24,8 +26,8 @@
 
    Reglas:
    - Una fila con «a mano» en tmdb_revision no se toca nunca.
-   - fondo, logo y clasificacion solo se llenan si están vacíos: lo que
-     cambies a mano se respeta.
+   - fondo, logo, clasificacion y etiquetas solo se llenan si están vacíos:
+     lo que cambies a mano se respeta.
    - donde_ver, donde_ver_link y calificacion_tmdb se actualizan cada 30 días.
    - No se usa el candado del proyecto mientras trabaja: el chat de Estela
      sigue respondiendo aunque esto esté corriendo.
@@ -43,7 +45,7 @@ const DATOS_TMDB = {
   BUSCAR_IDS_MANUALES: true,    // false: no busca el número de las filas «manual»
   LOTE: 8,                      // pedidos a TMDB al mismo tiempo
   IMG: "https://image.tmdb.org/t/p/",
-  COLUMNAS_PRINCIPAL: ["fondo", "logo", "donde_ver", "donde_ver_link", "calificacion_tmdb", "clasificacion", "tmdb_revision"],
+  COLUMNAS_PRINCIPAL: ["fondo", "logo", "donde_ver", "donde_ver_link", "calificacion_tmdb", "clasificacion", "etiquetas", "tmdb_revision"],
   COLUMNAS_SERIES: ["estado_serie", "proximo_episodio", "proximo_episodio_info", "ultimo_episodio", "ultimo_episodio_info", "revisada"],
   COLUMNAS_ACTORES: ["tmdb_persona", "nombre", "conteo", "filmografia", "actualizado"],
   ESTADOS_SERIE: {
@@ -113,7 +115,7 @@ function probarDatos() {
   const props = PropertiesService.getScriptProperties();
   Logger.log("TMDB_TOKEN: " + (props.getProperty("TMDB_TOKEN") ? "sí está." : "FALTA. Agrégala en Configuración del proyecto → Propiedades del script."));
   const r = datosTmdb_([
-    "/movie/550?language=es-MX&include_image_language=es,en,null&append_to_response=images,watch/providers,release_dates",
+    "/movie/550?language=es-MX&include_image_language=es,en,null&append_to_response=images,watch/providers,keywords,release_dates",
     "/tv/1396?language=es-MX"
   ]);
   if (r[0].json) {
@@ -219,7 +221,7 @@ function datosHojaPrincipal_(libro, fin, reg) {
     // b) Datos de TMDB de las que ya tienen número
     const conId = grupo.filter(p => p.id);
     const resp = datosTmdb_(conId.map(p => (p.esSerie ? "/tv/" : "/movie/") + p.id +
-      "?language=es-MX&include_image_language=es,en,null&append_to_response=images,watch/providers," +
+      "?language=es-MX&include_image_language=es,en,null&append_to_response=images,watch/providers,keywords," +
       (p.esSerie ? "content_ratings" : "release_dates")));
     conId.forEach((p, j) => {
       const r = resp[j];
@@ -237,6 +239,7 @@ function datosHojaPrincipal_(libro, fin, reg) {
       if (vacio("fondo") && nuevos.fondo) v.fondo = nuevos.fondo;
       if (vacio("logo") && nuevos.logo) v.logo = nuevos.logo;
       if (vacio("clasificacion") && nuevos.clasificacion) v.clasificacion = nuevos.clasificacion;
+      if (vacio("etiquetas") && nuevos.etiquetas) v.etiquetas = nuevos.etiquetas;
       const aMano = !p.revisada && (actual("donde_ver") || actual("donde_ver_link") || actual("calificacion_tmdb"));
       if (aMano) {
         // Ya habías escrito algo antes de este script: solo se llena lo vacío y no se vuelve a tocar
@@ -276,8 +279,15 @@ function datosValoresTmdb_(d, esSerie, tituloHoja) {
     donde_ver_link: donde.link,
     calificacion_tmdb: votos >= DATOS_TMDB.VOTOS_MINIMOS && Number(d.vote_average) > 0
       ? (Math.round(Number(d.vote_average) * 10) / 10).toFixed(1) : "",
-    clasificacion: datosClasificacion_(d, esSerie)
+    clasificacion: datosClasificacion_(d, esSerie),
+    etiquetas: datosEtiquetas_(d)
   };
+}
+
+// Palabras clave de TMDB (en inglés, como las da TMDB; hasta 15): la app las usa para el tono
+function datosEtiquetas_(d) {
+  const k = d.keywords || {};
+  return (k.keywords || k.results || []).map(x => String(x.name || "").trim().toLowerCase()).filter(Boolean).slice(0, 15).join(", ");
 }
 
 // Fondo: de preferencia una imagen sin texto, la mejor votada; si no hay, la principal

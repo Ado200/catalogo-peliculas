@@ -1,7 +1,8 @@
 /* ===== El Oráculo · módulo app-28 =====
    Un solo lugar para decidir qué ver: tres preguntas (tiempo, compañía y ánimo) y tres
    tarjetas con su porcentaje de afinidad, cada una con «Ver película» y «Otra». Desde ahí,
-   «Duelo» (dos frente a frente) o «Torneo» (cuatro, semifinales y final). Las series se
+   «Duelo» (dos frente a frente) o «Torneo» (ocho en eliminatorias tipo Mundial: cuartos,
+   semifinales y final, o cuatro si no alcanzan). Las series se
    proponen por capítulo. Los accesos que ya existían lo abren con su pregunta resuelta:
    Para esta noche, ¿Cómo te sientes?, Sorpresa / Al azar, Noche temática y Duelo.
    Todo es local: usa el catálogo, tus marcas y tus estrellas. ===== */
@@ -158,12 +159,16 @@
       if (comp.id === "solo" && c.m.conAlguien && conQuien) { compania = .15; }
     }
     if (r.persona && !comp) compania = c.m.conAlguien ? .7 : .6;
-    // Ánimo
-    let animo = .7;
+    // Ánimo: por el tono de cada título (app-38: sinopsis, géneros, temas y etiquetas), no solo por su género
+    let animo = .7, encaje = 1;
     const a = animos().find(x => x.id === r.animo);
     if (a) {
-      if (new RegExp(a.generos, "i").test(g)) { animo = 1; razones.push({ peso: .45, texto: "Va con tu ánimo: " + a.texto.replace(/^\S+\s/, "").toLowerCase() }); }
-      else animo = .1;
+      encaje = window.Tono ? Tono.encaje(c.p, a.id) : (new RegExp(a.generos, "i").test(g) ? 1 : 0);
+      animo = .1 + encaje * .9;
+      if (encaje >= .5) {
+        const tono = window.Tono ? Tono.describir(c.p, a.id) : "";
+        razones.push({ peso: .3 + encaje * .3, texto: tono ? tono.charAt(0).toUpperCase() + tono.slice(1) + ": va con tu ánimo" : "Va con tu ánimo: " + a.texto.replace(/^\S+\s/, "").toLowerCase() });
+      }
     }
     if (r.tema) animo = new RegExp(r.tema.genero, "i").test(g) ? 1 : .1;
     // Tus gustos
@@ -184,6 +189,8 @@
     if (c.ep && c.vistos) { espera = 1; razones.push({ peso: .9, texto: "Vas en el " + c.vistos + " de " + c.total }); }
     let total = tiempo * .25 + Math.min(1, compania) * .2 + animo * .3 + gusto * .15 + espera * .1;
     if (compania > 1) total += .08;
+    // Si elegiste un ánimo, lo que no va con él baja de verdad (no sale «Shōgun» para reír)
+    if (a) total *= .45 + .55 * encaje;
     if (c.sagaAntes) total -= .25;
     if (r.sorpresa) total += Math.random() * .25;
     const pct = Math.max(50, Math.min(99, Math.round(52 + 47 * total)));
@@ -345,7 +352,7 @@
       '<ul class="or-tarjetas">' + e.mostradas.map(tarjeta).join("") + '</ul>' +
       '<div class="or-pie">' +
         (e.mostradas.length >= 2 ? '<button type="button" class="or-secundario" data-or="duelo">Duelo</button>' : "") +
-        (e.lista.length >= 4 ? '<button type="button" class="or-secundario" data-or="torneo">Torneo de 4</button>' : "") +
+        (e.lista.length >= 4 ? '<button type="button" class="or-secundario" data-or="torneo">Torneo de ' + (e.lista.length >= 8 ? 8 : 4) + '</button>' : "") +
         '<button type="button" class="or-secundario" data-or="reiniciar">Volver a preguntar</button>' +
       '</div>' +
       (a ? '<p class="or-nota"><button type="button" class="or-enlace" data-or="ordenarAnimo" data-valor="' + esc(a.id) + '">Ordenar también el catálogo con este ánimo</button></p>' : "");
@@ -377,22 +384,67 @@
     pintarDuelo("Duelo", "¿Cuál te llama más ahora?");
   }
 
+  // Torneo tipo Mundial: ocho en eliminatorias (cuatro si no alcanzan). Entran primero las tres
+  // que ves, luego tus pendientes; la 1 y la 2 del ranking solo pueden cruzarse en la final.
   function empezarTorneo() {
-    const cuatro = estado.mostradas.concat(estado.lista.filter(x => !estado.mostradas.includes(x))).slice(0, 4);
-    estado.torneo = { ronda: 0, cuadro: [[cuatro[0], cuatro[3]], [cuatro[1], cuatro[2]]], ganadores: [] };
+    const e = estado;
+    const resto = e.lista.filter(x => !e.mostradas.includes(x));
+    const pool = e.mostradas.concat(resto.filter(x => x.c.pendiente), resto.filter(x => !x.c.pendiente));
+    if (pool.length < 4) return;
+    const tam = pool.length >= 8 ? 8 : 4;
+    const orden = tam === 8 ? [0, 7, 3, 4, 1, 6, 2, 5] : [0, 3, 1, 2];
+    e.ganadora = null;
+    e.torneo = { tam, inicio: orden.map(i => pool[i]), elecciones: [] };
     siguientePartido();
   }
 
+  // El cuadro se recalcula desde las elecciones; así «Atrás» deshace el último partido
+  function cuadro(t) {
+    const rondas = [t.inicio.slice()];
+    let r = 0, k = 0;
+    t.elecciones.forEach(l => {
+      const ent = rondas[r];
+      (rondas[r + 1] = rondas[r + 1] || []).push(l === "a" ? ent[k * 2] : ent[k * 2 + 1]);
+      k++;
+      if (k * 2 >= ent.length) { r++; k = 0; }
+    });
+    return { rondas, r, k };
+  }
+
+  const RONDAS = { 4: "Cuartos de final", 2: "Semifinales", 1: "La final" };
+
   function siguientePartido() {
-    const t = estado.torneo;
-    if (t.ronda < 2) {
-      const [a, b] = t.cuadro[t.ronda];
-      estado.duelo = { a, b };
-      pintarDuelo("Semifinal " + (t.ronda + 1) + " de 2", "Elige la que prefieras ver hoy.");
-    } else if (t.ronda === 2) {
-      estado.duelo = { a: t.ganadores[0], b: t.ganadores[1] };
-      pintarDuelo("La final", "La que elijas es la de hoy.");
+    const t = estado.torneo, c = cuadro(t);
+    const ent = c.rondas[c.r];
+    if (ent.length === 1) { coronar(ent[0]); return; }
+    const partidos = ent.length / 2;
+    estado.duelo = { a: ent[c.k * 2], b: ent[c.k * 2 + 1] };
+    pintarDuelo(RONDAS[partidos],
+      partidos > 1 ? "Partido " + (c.k + 1) + " de " + partidos + ". Elige la que prefieras ver hoy." : "La que elijas es la de hoy.",
+      htmlCuadro(t, c));
+  }
+
+  // Una fila por ronda con las portadas chiquitas: las que pierden se apagan
+  function htmlCuadro(t, c) {
+    let filas = "";
+    for (let r = 0, n = t.tam; n > 1; r++, n /= 2) {
+      const ent = c.rondas[r] || [], sig = c.rondas[r + 1] || [];
+      let pares = "";
+      for (let m = 0; m < n / 2; m++) {
+        const gana = sig[m];
+        pares += '<span class="or-cuadro-par' + (r === c.r && m === c.k ? " actual" : "") + '">' +
+          [ent[m * 2], ent[m * 2 + 1]].map(x => casilla(x, !!gana && !!x && x !== gana)).join("") + '</span>';
+      }
+      filas += '<div class="or-cuadro-fila">' + pares + '</div>';
     }
+    return '<div class="or-cuadro" role="img" aria-label="Cuadro del torneo: partido ' + (t.elecciones.length + 1) + ' de ' + (t.tam - 1) + '">' + filas + '</div>';
+  }
+  function casilla(x, fuera) {
+    if (!x) return '<span class="or-cuadro-casilla vacia"></span>';
+    const p = x.c.p;
+    const src = !limitado() && p.portada ? img(p.portada, "w92") : "";
+    return '<span class="or-cuadro-casilla' + (fuera ? " fuera" : "") + '" title="' + esc(p.titulo) + '">' +
+      (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" width="26" height="39">' : esc(p.titulo.charAt(0))) + '</span>';
   }
 
   function lado(x, l) {
@@ -405,30 +457,44 @@
     '</button>';
   }
 
-  function pintarDuelo(titulo, sub) {
+  function pintarDuelo(titulo, sub, extra) {
     const d = estado.duelo;
     hoja.querySelector(".or-pasos").hidden = true;
     hoja.querySelector("[data-or=atras]").hidden = false;
     cuerpo().innerHTML = titular(titulo, esc(sub)) +
-      '<div class="or-duelo">' + lado(d.a, "a") + '<span class="or-vs" aria-hidden="true">vs</span>' + lado(d.b, "b") + '</div>';
+      '<div class="or-duelo">' + lado(d.a, "a") + '<span class="or-vs" aria-hidden="true">vs</span>' + lado(d.b, "b") + '</div>' + (extra || "");
     enfocar();
   }
 
   function elegir(ladoElegido) {
     const d = estado.duelo;
+    if (!d || d.elegido) return;
+    d.elegido = ladoElegido;
     const ganador = ladoElegido === "a" ? d.a : d.b;
-    const botones = hoja.querySelectorAll(".or-lado");
-    botones.forEach(b => b.classList.add(b.dataset.lado === ladoElegido ? "gana" : "pierde"));
+    hoja.querySelectorAll(".or-lado").forEach(b => b.classList.add(b.dataset.lado === ladoElegido ? "gana" : "pierde"));
     setTimeout(() => {
+      // Si mientras tanto tocaste «Atrás» o cerraste, este partido ya no cuenta
+      if (estado.duelo !== d || hoja.hidden) return;
       const t = estado.torneo;
-      if (t && t.ronda < 2) { t.ganadores.push(ganador); t.ronda++; siguientePartido(); return; }
-      if (t) t.ronda = 3;
+      if (t) { t.elecciones.push(ladoElegido); siguientePartido(); return; }
       coronar(ganador);
     }, 420);
   }
 
+  // A quiénes les ganó en el camino (en el duelo, a una; en el torneo, una por ronda)
+  function vencidas(x) {
+    const t = estado.torneo, d = estado.duelo;
+    if (t) return cuadro(t).rondas.slice(0, -1).map(ent => ent[ent.indexOf(x) ^ 1]).filter(Boolean);
+    return d ? [d.a === x ? d.b : d.a] : [];
+  }
+  function enumerar(nombres) {
+    const n = nombres.map(t => "«" + t + "»");
+    try { return new Intl.ListFormat("es", { style: "long", type: "conjunction" }).format(n); } catch (e) { return n.join(", "); }
+  }
+
   function coronar(x) {
     const p = x.c.p;
+    const rivales = vencidas(x).map(y => y.c.p.titulo);
     estado.duelo = null;
     estado.ganadora = x;
     if (x.c.pendiente && typeof cambiarEstado === "function") cambiarEstado(p.titulo, { pendienteElegidaDesde: hoyIso() });
@@ -440,6 +506,7 @@
           '<p class="or-marca-ganadora">' + (estado.torneo ? "Ganó el torneo" : "Ganó el duelo") + '</p>' +
           '<h2 class="or-titulo" id="orTitulo" tabindex="-1">' + esc(p.titulo) + '</h2>' +
           '<p class="or-sub">' + esc([x.c.ep ? "T" + x.c.ep.temporada + " · E" + x.c.ep.episodio : "", durTexto(x.c.dur), x.c.serie ? "" : "termina a las " + terminaA(x.c.dur)].filter(Boolean).join(" · ")) + '</p>' +
+          (rivales.length ? '<p class="or-camino">Le ganó a ' + esc(enumerar(rivales)) + '.</p>' : "") +
           '<button type="button" class="or-empezar or-grande" data-or="empezarGanadora">' + botonVer(x) + '</button>' +
         '</div>' +
       '</div>' +
@@ -471,6 +538,8 @@
     const e = estado, accion = b.dataset.or, v = b.dataset.valor;
     if (accion === "cerrar") { cerrar(); return; }
     if (accion === "atras") {
+      // En el torneo, «Atrás» deshace el último partido
+      if (e.torneo && e.torneo.elecciones.length) { e.torneo.elecciones.pop(); siguientePartido(); return; }
       if (e.duelo || e.torneo || e.ganadora) { e.duelo = null; e.torneo = null; e.ganadora = null; e.paso = 4; pintarResultados(); return; }
       e.paso = Math.max(1, e.paso - 1); e.mostradas = []; pintarPaso(); return;
     }

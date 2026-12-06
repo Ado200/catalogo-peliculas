@@ -177,7 +177,7 @@ function abrirAnimo() {
   abrirVentanaSimple("animoVentana", "¿Cómo te sientes hoy?",
     ANIMOS.map(a => '<button type="button" class="pildora animo-op' + (a.id === actual ? ' destacado' : '') +
       '" data-animo="' + a.id + '">' + esc(a.texto) + '</button>').join(" ") +
-    '<p class="meta">El catálogo pondrá primero las películas de ese ánimo.</p>' +
+    '<p class="meta">El catálogo pondrá primero las que van con ese ánimo, según el tono de cada una (su historia, no solo su género).</p>' +
     '<button type="button" class="pildora" data-animo="">Quitar ánimo</button>');
   document.querySelectorAll("#animoVentana [data-animo]").forEach(b => b.addEventListener("click", () => {
     try { localStorage.setItem("animo", b.dataset.animo); } catch (e) {}
@@ -188,11 +188,19 @@ function abrirAnimo() {
   }));
 }
 
+// Qué tan bien va un título con el ánimo: por su tono (app-38) o, sin él, por su género
+function encajeAnimo(p, a) {
+  if (window.Tono) return Tono.encaje(p, a.id);
+  return new RegExp(a.generos, "i").test(String(p.genero || "")) ? 1 : 0;
+}
+
+// Primero las que van con el ánimo (la que mejor encaja arriba); después las demás, en su orden
 function ordenarPorAnimo(lista) {
   const a = ANIMOS.find(x => x.id === animoActual());
   if (!a) return lista;
-  const re = new RegExp(a.generos, "i");
-  return lista.slice().sort((x, y) => (re.test(String(y.genero || "")) ? 1 : 0) - (re.test(String(x.genero || "")) ? 1 : 0));
+  const con = lista.map((p, i) => ({ p, i, e: encajeAnimo(p, a) }));
+  const van = con.filter(x => x.e >= .5).sort((x, y) => y.e - x.e || x.i - y.i);
+  return van.concat(con.filter(x => x.e < .5)).map(x => x.p);
 }
 
 /* ---------- Etapa 2c: el ánimo cambia el color de las tarjetas ---------- */
@@ -205,10 +213,9 @@ function marcarAnimo() {
   lis.classList.toggle("animo-activo", !!a);
   if (!a) return;
   lis.style.setProperty("--animo", ANIMO_COLOR[a.id]);
-  const re = new RegExp(a.generos, "i");
   lis.querySelectorAll("[data-i]").forEach(el => {
     const p = visibles[Number(el.dataset.i)];
-    el.classList.toggle("animo-match", !!p && re.test(String(p.genero || "")));
+    el.classList.toggle("animo-match", !!p && encajeAnimo(p, a) >= .5);
   });
 }
 

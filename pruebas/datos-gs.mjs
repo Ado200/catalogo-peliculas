@@ -127,7 +127,8 @@ function respuestaTmdb(url) {
       release_dates: { results: [
         { iso_3166_1: "US", release_dates: [{ type: 3, certification: "R" }] },
         { iso_3166_1: "MX", release_dates: [{ type: 4, certification: "" }, { type: 3, certification: "B-15" }] }
-      ] }
+      ] },
+      keywords: { keywords: [{ id: 825, name: "Dual Identity" }, { id: 1541, name: "Fight" }, { id: 4565, name: " Insomnia " }] }
     }];
   }
   if (ruta === "/movie/807") return [200, {
@@ -327,9 +328,9 @@ e1.vuelta("ponerDatosAlDia()");
 const reg1 = JSON.parse(e1.propiedades.DATOS_TMDB_ULTIMA || "{}");
 ok(!reg1.error, "Primera vuelta sin errores", reg1.error);
 ok(!("DATOS_TMDB_EN_CURSO" in e1.propiedades), "Al terminar se libera la marca «en curso»");
-ok(igual(principal.encabezados().slice(23), ["fondo", "logo", "donde_ver", "donde_ver_link", "calificacion_tmdb", "clasificacion", "tmdb_revision"]),
-  "Hoja principal: agrega las 7 columnas al final", principal.encabezados().slice(23));
-ok(principal.getMaxColumns() === 35, "Hoja principal: amplía la cuadrícula de 26 a 35 columnas (30 con datos y 5 de holgura para la columna «paleta» de la app)", principal.getMaxColumns());
+ok(igual(principal.encabezados().slice(23), ["fondo", "logo", "donde_ver", "donde_ver_link", "calificacion_tmdb", "clasificacion", "etiquetas", "tmdb_revision"]),
+  "Hoja principal: agrega las 8 columnas al final", principal.encabezados().slice(23));
+ok(principal.getMaxColumns() === 36, "Hoja principal: amplía la cuadrícula de 26 a 36 columnas (31 con datos y 5 de holgura para la columna «paleta» de la app)", principal.getMaxColumns());
 const d = (t, n) => principal.dato(t, n);
 ok(d("El club de la pelea", "fondo") === "https://image.tmdb.org/t/p/w1280/fondo-sin-texto-a.jpg", "Fondo: la imagen sin texto mejor votada", d("El club de la pelea", "fondo"));
 ok(d("El club de la pelea", "logo") === "https://image.tmdb.org/t/p/w500/logo-es.png", "Logo: el de español (en PNG), no el inglés si el título de la hoja no es el original", d("El club de la pelea", "logo"));
@@ -337,6 +338,8 @@ ok(d("El club de la pelea", "donde_ver") === "Netflix, Max", "Dónde verla: susc
 ok(d("El club de la pelea", "donde_ver_link") === "https://www.themoviedb.org/movie/550-fight-club/watch?locale=MX", "Dónde verla: enlace de México");
 ok(d("El club de la pelea", "calificacion_tmdb") === "8.4", "Calificación: texto con punto (8.4), no número", d("El club de la pelea", "calificacion_tmdb"));
 ok(d("El club de la pelea", "clasificacion") === "B15", "Clasificación de México (B-15 → B15)", d("El club de la pelea", "clasificacion"));
+ok(d("El club de la pelea", "etiquetas") === "dual identity, fight, insomnia", "Etiquetas: las palabras clave de TMDB, en minúsculas y separadas por comas", d("El club de la pelea", "etiquetas"));
+ok(d("Seven", "etiquetas") === "", "Etiquetas: vacías si TMDB no trae palabras clave", d("Seven", "etiquetas"));
 ok(d("El club de la pelea", "tmdb_revision") === "2026-12-06", "tmdb_revision queda como texto 2026-12-06", d("El club de la pelea", "tmdb_revision"));
 ok(d("Seven", "clasificacion") === "R" && d("Seven", "calificacion_tmdb") === "" && d("Seven", "logo") === "" && d("Seven", "fondo") === "https://image.tmdb.org/t/p/w1280/seven.jpg",
   "Seven: clasificación de EE. UU., sin calificación (pocos votos), sin logo en inglés y con el fondo principal",

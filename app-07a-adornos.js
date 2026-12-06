@@ -115,8 +115,18 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 
 /* --- bloque 20 --- */
-// Ligeras primero, después las intensas y al final las tranquilas
+// 1 = ligera, 2 = en medio, 3 = intensa. Con el tono de cada título (app-38: su historia, no
+// solo su género); sin él, por género. En el maratón: ligeras primero, luego intensas y al final las tranquilas
 function intensidadMaraton(p) {
+  const r = window.Tono ? Tono.rasgos(p) : null;
+  if (r) {
+    // Lo pesado suma: una comedia con suspenso y drama («Parásitos») ya no es «para relajarte»
+    const pesados = [r.intensa, r.oscura, r.emotiva * .85].sort((a, b) => b - a);
+    const peso = pesados[0] + pesados[1] * .25, ligera = Math.max(r.divertida, r.tierna);
+    if (peso >= .55 && peso >= ligera) return 3;
+    if (ligera >= .55 && peso < .45) return 1;
+    return 2;
+  }
   const g = String(p.genero || "").toLowerCase();
   if (/animaci|familia|comedia|aventura/.test(g)) return 1;
   if (/terror|suspenso|crimen|accion|acción|thriller/.test(g)) return 3;
