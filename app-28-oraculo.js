@@ -3,8 +3,10 @@
    tarjetas con su porcentaje de afinidad, cada una con «Ver película» y «Otra». Desde ahí,
    «Duelo» (dos frente a frente) o «Torneo» (ocho en eliminatorias tipo Mundial: cuartos,
    semifinales y final, o cuatro si no alcanzan). Las series se
-   proponen por capítulo. Los accesos que ya existían lo abren con su pregunta resuelta:
-   Para esta noche, ¿Cómo te sientes?, Sorpresa / Al azar, Noche temática y Duelo.
+   proponen por capítulo. «Maratón» arma la noche completa (app-39): orden de sagas,
+   descansos, pausa para cenar, hora de término y calendario. Los accesos que ya existían lo
+   abren con su pregunta resuelta: Para esta noche, ¿Cómo te sientes?, Sorpresa / Al azar,
+   Noche temática, Duelo y Maratón.
    Todo es local: usa el catálogo, tus marcas y tus estrellas. ===== */
 (function () {
   const P = () => (window.Nucleo && Nucleo.datos.peliculas && Nucleo.datos.peliculas()) || [];
@@ -13,7 +15,8 @@
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   const isoDe = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const hoyIso = () => (typeof hoyLocalISO === "function" ? hoyLocalISO() : isoDe(new Date()));
-  const horaTexto = d => d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+  // «6:00 p.m.» sin que «p.m.» se vaya sola a la línea de abajo
+  const horaTexto = d => d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }).replace(/\s+/g, "\u00a0");
   const img = (url, tam) => String(url || "").replace(/(image\.tmdb\.org\/t\/p\/)(w\d+|original)\//, "$1" + tam + "/");
   const limitado = () => typeof datosLimitados === "function" && datosLimitados();
 
@@ -233,6 +236,7 @@
     document.body.appendChild(hoja);
     hoja.addEventListener("click", alClic);
     hoja.addEventListener("keydown", alTeclado);
+    hoja.addEventListener("change", alCambiar);
   }
 
   function abrir(opciones) {
@@ -254,6 +258,7 @@
     document.body.classList.add("oraculo-abierto");
     requestAnimationFrame(() => hoja.classList.add("abierto"));
     if (modo === "duelo") { calcular(); empezarDuelo(estado.lista.filter(x => x.c.pendiente && !x.c.m.conAlguien).slice(0, 2)); return; }
+    if (modo === "maraton") { abrirMaraton({ titulos: opciones.titulos || null, volver: false }); return; }
     pintarPaso();
   }
 
@@ -353,6 +358,7 @@
       '<div class="or-pie">' +
         (e.mostradas.length >= 2 ? '<button type="button" class="or-secundario" data-or="duelo">Duelo</button>' : "") +
         (e.lista.length >= 4 ? '<button type="button" class="or-secundario" data-or="torneo">Torneo de ' + (e.lista.length >= 8 ? 8 : 4) + '</button>' : "") +
+        (window.Maraton ? '<button type="button" class="or-secundario" data-or="maraton">Maratón</button>' : "") +
         '<button type="button" class="or-secundario" data-or="reiniciar">Volver a preguntar</button>' +
       '</div>' +
       (a ? '<p class="or-nota"><button type="button" class="or-enlace" data-or="ordenarAnimo" data-valor="' + esc(a.id) + '">Ordenar también el catálogo con este ánimo</button></p>' : "");
@@ -515,6 +521,122 @@
     enfocar();
   }
 
+  /* ---------- Maratón (las cuentas y la cola están en app-39) ---------- */
+  // Películas en el orden del Oráculo con tus respuestas (sin el límite de tiempo: el maratón es largo)
+  function preferidasMaraton() {
+    const r = Object.assign({}, estado.r, { minutos: 0, tiempo: "libre" });
+    // Las que planeaste ver con alguien entran solo si es con esa persona o en grupo (no si es solo o no dijiste)
+    const libre = x => !x.c.m.conAlguien || (r.compania && r.compania !== "solo") ||
+      (r.persona && String(x.c.m.conQuien || "").toLowerCase() === String(r.persona).toLowerCase());
+    return ranking(r).filter(x => !x.c.serie && libre(x)).map(x => x.c.p);
+  }
+
+  function abrirMaraton(op) {
+    estado.duelo = null; estado.torneo = null; estado.ganadora = null;
+    estado.maraton = { cantidad: 3, saga: "", titulos: op.titulos || null, inicio: null, volver: !!op.volver, plan: null };
+    pintarMaraton();
+  }
+
+  const PAUSAS = { descanso: "Descanso", cena: "Pausa para cenar", comida: "Pausa para comer" };
+  const valorHora = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  const junto = s => String(s).replace(/ /g, "\u00a0");
+  // La hora del plan en dos líneas: «6:00» grande y «p.m.» chico debajo
+  const horaPlan = d => {
+    const m = horaTexto(d).match(/^(\d{1,2}:\d{2})\s*(.*)$/);
+    return m ? '<span class="or-plan-hh">' + m[1] + '</span> <span class="or-plan-ap">' + esc(m[2]) + '</span>' : esc(horaTexto(d));
+  };
+
+  function pintarMaraton() {
+    const m = estado.maraton;
+    hoja.querySelector(".or-pasos").hidden = true;
+    hoja.querySelector("[data-or=atras]").hidden = !m.volver;
+    if (!m.plan) m.plan = Maraton.planear({ inicio: m.inicio, cantidad: m.cantidad, saga: m.saga, titulos: m.titulos, preferidas: preferidasMaraton() });
+    const plan = m.plan, n = plan.items.length;
+    if (n < 2) {
+      cuerpo().innerHTML = titular("Maratón", "Para un maratón necesito al menos dos películas sin ver, ya estrenadas y con su duración en la hoja.") +
+        '<div class="or-pie"><button type="button" class="or-secundario" data-or="reiniciar">Volver a preguntar</button></div>';
+      enfocar();
+      return;
+    }
+    const sagas = m.titulos ? [] : Maraton.sagas();
+    const chip = (accion, valor, texto, activo) => '<button type="button" class="or-chip" data-or="' + accion + '" data-valor="' + esc(valor) + '" aria-pressed="' + activo + '">' + esc(texto) + '</button>';
+    const futuro = plan.inicio - Date.now() > 15 * 60000;
+    let html = titular(m.saga ? "Maratón de «" + m.saga + "»" : "Maratón",
+      esc("De las " + horaTexto(plan.inicio) + " a las " + horaTexto(plan.fin) + " · " + n + " películas · " + junto(durTexto(plan.minutos)))) +
+      '<div class="or-maraton-ajustes">' +
+        '<label class="or-hora">Empiezas a las <input type="time" data-or-hora value="' + valorHora(plan.inicio) + '"></label>' +
+        (!m.saga && !m.titulos ? '<div class="or-chips" role="group" aria-label="Cuántas películas">' + [2, 3, 4, 5].map(k => chip("maratonCantidad", k, k + " películas", m.cantidad === k)).join("") + '</div>' : "") +
+        (sagas.length ? '<div class="or-chips" role="group" aria-label="De una saga">' + chip("maratonSaga", "", "Mezcla", !m.saga) +
+          sagas.map(sg => chip("maratonSaga", sg.saga, "Saga: " + sg.saga + " (" + sg.titulos.length + ")", m.saga === sg.saga)).join("") + '</div>' : "") +
+      '</div>' +
+      '<ol class="or-plan">' + plan.items.map((x, i) => {
+        const p = x.p, poster = !limitado() && p.portada ? img(p.portada, "w92") : "";
+        return '<li class="or-plan-peli">' +
+            '<span class="or-plan-hora">' + horaPlan(x.inicio) + '</span>' +
+            (poster ? '<img class="or-plan-poster" src="' + esc(poster) + '" alt="" loading="lazy" width="40" height="60">' : '<span class="or-plan-poster or-sin-poster" aria-hidden="true">' + esc(p.titulo.charAt(0)) + '</span>') +
+            '<span class="or-plan-texto"><span class="or-plan-nombre">' + esc(p.titulo) + '</span>' +
+              '<span class="or-plan-dato">' + esc(junto(durTexto(x.min)) + " · hasta las " + horaTexto(x.fin)) + '</span></span>' +
+            (!m.saga && !Maraton.necesaria(plan, i) ? '<button type="button" class="or-otra" data-or="maratonOtra" data-i="' + i + '" aria-label="Otra en lugar de «' + esc(p.titulo) + '»">Otra</button>' : "") +
+          '</li>' +
+          (x.pausa ? '<li class="or-plan-pausa' + (x.pausa.tipo !== "descanso" ? " or-plan-comida" : "") + '">' + esc(PAUSAS[x.pausa.tipo] + " · " + x.pausa.min + "\u00a0min") + '</li>' : "");
+      }).join("") + '</ol>' +
+      '<div class="or-pie or-pie-maraton">' +
+        '<button type="button" class="or-empezar or-grande" data-or="maratonEmpezar">' + (futuro ? "Empezar ahora" : "Empezar el maratón") + '</button>' +
+        '<button type="button" class="or-secundario" data-or="maratonCalendario">Agregar al calendario</button>' +
+        (!m.saga && !m.titulos ? '<button type="button" class="or-secundario" data-or="maratonOtraVez">Otra combinación</button>' : "") +
+      '</div>';
+    cuerpo().innerHTML = html;
+    enfocar();
+  }
+
+  function accionMaraton(accion, b) {
+    const m = estado.maraton;
+    if (!m) return;
+    const v = b.dataset.valor;
+    if (accion === "maratonCantidad") { m.cantidad = Number(v) || 3; m.plan = null; pintarMaraton(); return; }
+    if (accion === "maratonSaga") { m.saga = v || ""; m.plan = null; pintarMaraton(); return; }
+    if (accion === "maratonOtra") {
+      const nuevo = Maraton.cambiar(m.plan, Number(b.dataset.i), preferidasMaraton());
+      if (!nuevo) { if (typeof avisar === "function") avisar("Ya no hay otra película que encaje."); return; }
+      m.plan = nuevo;
+      pintarMaraton();
+      return;
+    }
+    if (accion === "maratonOtraVez") {
+      const actuales = m.plan.items.map(x => x.titulo);
+      const nuevo = Maraton.planear({ inicio: m.plan.inicio, cantidad: m.cantidad, preferidas: preferidasMaraton(), excluir: actuales });
+      if (nuevo.items.length < 2) { if (typeof avisar === "function") avisar("No hay otra combinación con tus pendientes."); return; }
+      m.plan = nuevo;
+      pintarMaraton();
+      return;
+    }
+    if (accion === "maratonCalendario") {
+      if (Maraton.exportar(m.plan) && typeof avisar === "function") avisar("Abre el archivo para agregar las " + m.plan.items.length + " películas a tu calendario, cada una con su hora.");
+      return;
+    }
+    if (accion === "maratonEmpezar") {
+      const plan = m.plan;
+      cerrar();
+      setTimeout(() => Maraton.empezar(plan), 230);
+    }
+  }
+
+  // La hora de inicio: si ya pasó hace más de una hora, es la de mañana
+  function alCambiar(ev) {
+    const input = ev.target.closest("[data-or-hora]");
+    if (!input || !estado.maraton || !/^\d{2}:\d{2}$/.test(input.value)) return;
+    const [h, mi] = input.value.split(":").map(Number);
+    const d = new Date();
+    d.setHours(h, mi, 0, 0);
+    if (Date.now() - d.getTime() > 3600e3) d.setDate(d.getDate() + 1);
+    estado.maraton.inicio = d;
+    // Las mismas películas (con lo que hayas cambiado), recalculando horas y pausas
+    estado.maraton.plan = estado.maraton.plan ? Maraton.reprogramar(estado.maraton.plan, d) : null;
+    pintarMaraton();
+    const nuevo = hoja.querySelector("[data-or-hora]");
+    if (nuevo) nuevo.focus({ preventScroll: true });
+  }
+
   /* ---------- Acciones ---------- */
   function empezar(x) {
     if (!x) return;
@@ -538,6 +660,7 @@
     const e = estado, accion = b.dataset.or, v = b.dataset.valor;
     if (accion === "cerrar") { cerrar(); return; }
     if (accion === "atras") {
+      if (e.maraton) { e.maraton = null; e.paso = 4; pintarResultados(); return; }
       // En el torneo, «Atrás» deshace el último partido
       if (e.torneo && e.torneo.elecciones.length) { e.torneo.elecciones.pop(); siguientePartido(); return; }
       if (e.duelo || e.torneo || e.ganadora) { e.duelo = null; e.torneo = null; e.ganadora = null; e.paso = 4; pintarResultados(); return; }
@@ -547,7 +670,7 @@
     if (accion === "compania") { e.r.compania = v; e.r.persona = ""; e.paso = 3; pintarPaso(); return; }
     if (accion === "persona") { e.r.persona = v; e.r.compania = ""; e.paso = 3; pintarPaso(); return; }
     if (accion === "animo") { e.r.animo = v; e.paso = 4; e.mostradas = []; pintarPaso(); return; }
-    if (accion === "reiniciar") { e.paso = 1; e.r = { minutos: null, tiempo: "", compania: "", persona: "", animo: "" }; e.mostradas = []; e.ganadora = null; pintarPaso(); return; }
+    if (accion === "reiniciar") { e.paso = 1; e.r = { minutos: null, tiempo: "", compania: "", persona: "", animo: "" }; e.mostradas = []; e.ganadora = null; e.maraton = null; pintarPaso(); return; }
     if (accion === "empezar") { empezar(e.mostradas[Number(b.dataset.i)]); return; }
     if (accion === "empezarGanadora") { empezar(e.ganadora); return; }
     if (accion === "volverResultados") { e.ganadora = null; pintarResultados(); return; }
@@ -569,6 +692,8 @@
     }
     if (accion === "duelo") { empezarDuelo(e.mostradas.slice(0, 2)); return; }
     if (accion === "torneo") { empezarTorneo(); return; }
+    if (accion === "maraton") { abrirMaraton({ volver: true }); return; }
+    if (accion.startsWith("maraton")) { accionMaraton(accion, b); return; }
     if (accion === "elige") { elegir(b.dataset.lado); return; }
     if (accion === "ordenarAnimo") {
       try { localStorage.setItem("animo", v); } catch (er) {}
@@ -582,7 +707,7 @@
   function alTeclado(ev) {
     if (ev.key === "Escape") { ev.stopPropagation(); cerrar(); return; }
     if (ev.key !== "Tab") return;
-    const f = [...hoja.querySelectorAll("button:not([disabled]):not([hidden]), [tabindex='-1']")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+    const f = [...hoja.querySelectorAll("button:not([disabled]):not([hidden]), input:not([disabled]), [tabindex='-1']")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
     if (!f.length) return;
     const primero = f[0], ultimo = f[f.length - 1];
     if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
@@ -592,7 +717,7 @@
   /* ---------- Los accesos de siempre abren el Oráculo ---------- */
   const ACCESOS = [
     ["#queVerNoche", "noche"], ["#animoBtn", "animo"], ["#sorpresa", "sorpresa"],
-    ["#nocheTema", "tema"], ['[data-zona-op="duelo"]', "duelo"]
+    ["#nocheTema", "tema"], ['[data-zona-op="duelo"]', "duelo"], ["#maraton", "maraton"]
   ];
   document.addEventListener("click", ev => {
     if (!ev.target.closest) return;

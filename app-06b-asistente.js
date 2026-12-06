@@ -1623,15 +1623,37 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
     if (a.tipo === "maraton") return proponerMaratonIA(a.titulos);
   }
 
-  // La IA arma la noche: se confirma antes de poner la primera en la sala
+  // La IA arma la noche: con dos o más, es un maratón con horas y pausas (app-39) que se abre en el Oráculo
   function proponerMaratonIA(titulos) {
     const films = (titulos || []).map(t => Nucleo.datos.peliculas().find(p => p.titulo === t)).filter(Boolean).slice(0, 5);
     if (!films.length) { burbuja("No encontré esas películas en tu catálogo.", "error"); return; }
-    const lista = films.map(f => "• " + f.titulo + " (" + minutos(f) + " min)").join("\n");
+    const conDuracion = films.filter(f => minutos(f) > 0);
+    if (conDuracion.length >= 2 && window.Maraton && window.Oraculo) {
+      ofrecerMaraton(conDuracion.map(f => f.titulo), plan => "Te armé esta noche: " + plan.items.length + " películas, de las " + horaMaraton(plan.inicio) + " a las " + horaMaraton(plan.fin));
+      return;
+    }
+    const lista = films.map(f => "• " + f.titulo + (minutos(f) ? " (" + minutos(f) + " min)" : "")).join("\n");
     preguntarConfirmacion("Te armé esta noche:\n\n" + lista + "\n\n¿Empezamos con «" + films[0].titulo + "»?", "Ver película", () => {
       if (window.ModoFuncion) ModoFuncion.ver(films[0]);
       else abrirDetalle(films[0]);
     });
+  }
+
+  // El maratón, hora por hora (con descansos y la pausa para cenar), y la opción de abrirlo
+  // en el Oráculo para empezarlo, cambiar alguna o agregarlo al calendario
+  // (con la hora como la muestran el Oráculo y Tu Hoy: «6:00 p.m.»)
+  const horaMaraton = d => d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+  function ofrecerMaraton(titulos, intro) {
+    const plan = Maraton.planear({ titulos });
+    const PAUSA = { descanso: "Descanso", cena: "Pausa para cenar", comida: "Pausa para comer" };
+    const lineas = [];
+    plan.items.forEach(x => {
+      lineas.push(horaMaraton(x.inicio) + " · " + x.titulo + " (" + x.min + " min)");
+      if (x.pausa) lineas.push(horaMaraton(x.fin) + " · " + PAUSA[x.pausa.tipo] + " (" + x.pausa.min + " min)");
+    });
+    lineas.push(horaMaraton(plan.fin) + " · Fin del maratón");
+    preguntarConfirmacion(intro(plan) + ":\n\n" + lineas.join("\n") + "\n\n¿Lo abro para empezarlo o agregarlo a tu calendario?", "Abrir el maratón",
+      () => Oraculo.abrir({ modo: "maraton", titulos: plan.items.map(x => x.titulo) }));
   }
 
   function proponerMarca(titulo, estado) {
@@ -2056,6 +2078,20 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
       const tema = /terror|miedo|suspenso/.test(nt) ? "terror" : /animacion|animada/.test(nt) ? "animacion" : /comedia|reir|risas/.test(nt) ? "comedia" : "libre";
       const plan = planearNoche(mins, tema, "");
       if (plan.error) { burbuja(plan.error, "ia"); return; }
+      // Dos o más: el maratón de verdad (orden de saga, descansos, cena y hora de término)
+      if (plan.secuencia.length >= 2 && window.Maraton && window.Oraculo) {
+        ofrecerMaraton(plan.secuencia.map(x => x.p.titulo), mar => "Te armé un maratón de " + mar.items.length + " películas" +
+          (tema !== "libre" ? " de " + tema : "") + ", de las " + horaMaraton(mar.inicio) + " a las " + horaMaraton(mar.fin));
+        return;
+      }
+      if (plan.secuencia.length === 1) {
+        const una = plan.secuencia[0];
+        preguntarConfirmacion("En ese tiempo cabe una sola" + (tema !== "libre" ? " de " + tema : "") + ": «" + una.p.titulo + "» (" + una.m + " min). ¿La pongo en la sala?", "Ver película", () => {
+          if (window.ModoFuncion) ModoFuncion.ver(una.p);
+          else abrirDetalle(una.p);
+        });
+        return;
+      }
       const ahora = new Date();
       ahora.setMinutes(Math.ceil(ahora.getMinutes() / 5) * 5, 0, 0);
       const cursor = new Date(ahora.getTime());
@@ -2065,8 +2101,7 @@ const CHAT_URL = "https://catalogo-chat.240300696.workers.dev";  const panel = d
         return horaTexto(ini) + " · " + x.p.titulo + " (" + x.m + " min)";
       });
       burbuja("Te armé una noche de " + plan.secuencia.length + (plan.secuencia.length === 1 ? " película" : " películas") +
-        (tema !== "libre" ? " de " + tema : "") + ", empezando a las " + horaTexto(ahora) + ":\n\n" + lineas.join("\n") +
-        "\n\nPara verla con pantalla completa, abre Maratón y toca Empezar.", "ia");
+        (tema !== "libre" ? " de " + tema : "") + ", empezando a las " + horaTexto(ahora) + ":\n\n" + lineas.join("\n"), "ia");
       return;
     }
     if (/como me llamo|cual es mi nombre|sabes mi nombre|sabes como me llamo/.test(nt)) {

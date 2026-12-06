@@ -42,33 +42,7 @@ function nocheTematica() {
   abrirDetalle(elegirAlAzar(del_tema));
 }
 
-/* 3) Maratón: arma hasta 3 películas que quepan en el tiempo indicado */
-function abrirMaraton() {
-  abrirVentanaSimple("maraton", "Maratón",
-    '<p class="meta">¿Cuántos minutos tienes para ver películas?</p>' +
-    '<div class="fila-form"><input id="maraMin" type="number" min="30" step="15" value="300" inputmode="numeric">' +
-    '<button type="button" class="pildora destacado" id="maraGo">Armar</button></div>' +
-    '<div id="maraRes"></div>');
-  document.getElementById("maraGo").addEventListener("click", () => armarMaraton(Number(document.getElementById("maraMin").value)));
-  armarMaraton(300);
-}
-
-function armarMaraton(minutosPedidos) {
-  const res = document.getElementById("maraRes");
-  if (!minutosPedidos || minutosPedidos <= 0) { res.innerHTML = '<p class="meta">Escribe un número de minutos.</p>'; return; }
-  const pool = pendientesNoVistas().filter(p => !esSerie(p)).map(p => ({ p, m: minutos(p) })).filter(x => x.m > 0);
-  if (!pool.length) {
-    res.innerHTML = '<p class="meta">Ninguna película pendiente tiene duración escrita. Revisa la columna «duracion» de la hoja, por ejemplo «1 h 45 min».</p>';
-    return;
-  }
-  const { elegidas, total } = armarLista({ pool, minutosMax: minutosPedidos, maximo: 3, separacion: 0 });
-  if (!elegidas.length) {
-    res.innerHTML = '<p class="meta">Ninguna pendiente cabe en ' + minutosPedidos + ' minutos. Prueba con más tiempo.</p>';
-    return;
-  }
-  res.innerHTML = '<p class="meta">Total: ' + duracionTexto(total) + ' · ' + elegidas.length + (elegidas.length === 1 ? ' película' : ' películas') + '</p><ol>' +
-    elegidas.map(x => '<li><b>' + esc(x.p.titulo) + '</b> · ' + x.m + ' min</li>').join("") + '</ol>';
-}
+/* 3) Maratón: ahora vive en el Oráculo (app-28, con el plan de app-39) */
 
 /* 8) Modo sorpresa con reglas */
 function abrirSorpresa() {

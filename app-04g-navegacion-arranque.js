@@ -673,7 +673,6 @@ window.addEventListener("load", () => {
   $("parejaBtn").addEventListener("click", alternarModoPareja);
   $("diario").addEventListener("click", abrirDiario);
   $("nocheTema").addEventListener("click", nocheTematica);
-  $("maraton").addEventListener("click", abrirMaraton);
   $("sorpresa").addEventListener("click", abrirSorpresa);
   $("votarPareja").addEventListener("click", abrirVotacionPareja);
   $("animoBtn").addEventListener("click", abrirAnimo);

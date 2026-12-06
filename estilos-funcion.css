@@ -168,8 +168,8 @@ body.con-funcion #inicioBloques > #decision { display: none !important; }
 body.contraste-alto .ef-tarjeta { background: #000; border: 2px solid #fff; }
 
 /* ---------- Bandeja: aviso de la función ---------- */
-.bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .12); color: #c62f24; }
-body.oscuro .bj-item[data-tipo="funcion"] .bj-icono { background: rgba(255, 90, 79, .2); color: #ff8b82; }
+.bj-item[data-tipo="funcion"] .bj-icono, .bj-item[data-tipo="maraton"] .bj-icono { background: rgba(255, 90, 79, .12); color: #c62f24; }
+body.oscuro .bj-item[data-tipo="funcion"] .bj-icono, body.oscuro .bj-item[data-tipo="maraton"] .bj-icono { background: rgba(255, 90, 79, .2); color: #ff8b82; }
 
 /* ---------- Tema de la película ---------- */
 body.tema-peli:not(.contraste-alto) {

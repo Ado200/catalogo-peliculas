@@ -283,6 +283,7 @@
     critica: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
     espera: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>',
     funcion: '<rect x="3.5" y="6" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M7 6l2.5 4M12 6l2.5 4M17 6l2.5 4"/>',
+    maraton: '<rect x="3.5" y="8" width="13" height="12" rx="2.5"/><path d="M7.5 4.5h10a3 3 0 0 1 3 3v9"/><path d="M8.5 11.5v5l4-2.5z"/>',
     ano: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
     serie: '<rect x="3" y="7" width="18" height="12.5" rx="2.5"/><path d="M8.5 3.5L12 7l3.5-3.5"/>',
     trivia: '<path d="M9 17h6M10 20h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2V16h4.4v-.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>'
@@ -350,6 +351,8 @@
     }
     // Modo Función (app-31): «¿Terminaste…?» cuando pasa la hora de término
     if (window.ModoFuncion) ModoFuncion.avisos().forEach(a => out.push(a));
+    // Maratón (app-39): «Sigue tu maratón» si cerraste la sala en una pausa
+    if (window.Maraton && Maraton.avisos) Maraton.avisos().forEach(a => out.push(a));
     // Memoria (app-33): en diciembre, «Tu año en cine» está listo
     if (window.Memoria && Memoria.avisos) Memoria.avisos().forEach(a => out.push(a));
     // Juegos (app-34): la trivia del día, mientras no la juegues
@@ -416,6 +419,7 @@
       }
       if (a.critica && window.EstelaCritica) { EstelaCritica.abrir(a.titulo); return; }
       if (a.funcion && window.ModoFuncion) { ModoFuncion.responder(true); return; }
+      if (a.maraton && window.Maraton) { Maraton.seguir(); return; }
       if (a.memoria && window.Memoria) { Memoria.accionAviso(a); return; }
       if (a.trivia && window.Juegos) { Juegos.abrirTrivia(); return; }
       if (a.serie && window.seriesApi) { seriesApi.abrir(a.serieTitulo); return; }
@@ -431,6 +435,9 @@
         guardarJSON("recordatorio_cerrados", previos.concat(a.plan.titulo + "|" + a.plan.fecha + "|" + hoy));
       } else if (a.funcion && window.ModoFuncion) {
         ModoFuncion.responder(false);
+      } else if (a.maraton && window.Maraton) {
+        // Quitar el aviso es dejar el maratón ahí
+        Maraton.terminar();
       } else if (a.auto) {
         const auto = $("tarjetaAuto");
         if (auto) auto.style.display = "none";
