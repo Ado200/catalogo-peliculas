@@ -456,16 +456,19 @@
     volverFoco();
   }
 
-  // Si la píldora de Estela queda debajo de la barra, la barra sube un poco para no taparla
+  // Si la píldora de Estela queda debajo de la barra, la barra sube un poco para no taparla.
+  // Los avisos de la app (toast) salen encima de la barra.
   function colocarBarra() {
     if (!raiz || !raiz.classList.contains("minimizada")) return;
     raiz.style.bottom = "";
     const pildora = document.getElementById("estelaMini");
-    if (!pildora || getComputedStyle(pildora).display === "none") return;
-    const pi = pildora.getBoundingClientRect(), ba = raiz.getBoundingClientRect();
-    if (pi.height && pi.left < ba.right && pi.right > ba.left && pi.top < ba.bottom && pi.bottom > ba.top) {
-      raiz.style.bottom = Math.round(innerHeight - pi.top + 8) + "px";
+    if (pildora && getComputedStyle(pildora).display !== "none") {
+      const pi = pildora.getBoundingClientRect(), ba = raiz.getBoundingClientRect();
+      if (pi.height && pi.left < ba.right && pi.right > ba.left && pi.top < ba.bottom && pi.bottom > ba.top) {
+        raiz.style.bottom = Math.round(innerHeight - pi.top + 8) + "px";
+      }
     }
+    document.body.style.setProperty("--fn-sobre-barra", Math.round(innerHeight - raiz.getBoundingClientRect().top + 10) + "px");
   }
   window.addEventListener("resize", colocarBarra);
 

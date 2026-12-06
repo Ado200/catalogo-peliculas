@@ -10,8 +10,8 @@ const SHELL = [
   "./icon-512.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./paquete.css?v=ca927f6558",
-  "./paquete.js?v=d5e86e7cac"
+  "./paquete.css?v=78ac7b0c7f",
+  "./paquete.js?v=2b889d503f"
 ];
 
 // Archivos con huella (?v=…): su contenido nunca cambia, así que la copia guardada siempre sirve
