@@ -200,6 +200,8 @@
       n.setAttribute("role", "status");
       n.textContent = d.accion === "trivia" ? "Tu trivia del día te espera. Entra y la abro."
         : d.accion === "serie" ? "Hay novedades de «" + d.ver + "». Entra y te muestro sus capítulos."
+        : d.accion === "juntos" ? "Hay novedades en «Juntos». Entra y te las muestro."
+        : d.accion === "buzon" ? "Ya puedes abrir una carta del Buzón. Entra y te la muestro."
         : "Tu aviso de «" + d.ver + "» te espera. Entra y te muestro la ficha.";
       boton.insertAdjacentElement("beforebegin", n);
     }
@@ -209,6 +211,8 @@
       if (typeof cerrarPaneles === "function") cerrarPaneles();
       if (d.accion === "trivia" && window.Juegos) { Juegos.abrirTrivia(); return; }
       if (d.accion === "serie" && d.ver && window.seriesApi) { seriesApi.abrir(d.ver); return; }
+      if (d.accion === "juntos" && window.Juntos) { Juntos.abrirDesdeAviso(d.ver); return; }
+      if (d.accion === "buzon" && typeof abrirBuzon === "function") { abrirBuzon(); return; }
       const p = d.accion === "ficha" && d.ver && P().find(x => x.titulo === d.ver);
       if (p) { if (typeof desdeAleatorio !== "undefined") desdeAleatorio = false; abrirDetalle(p); return; }
       if (typeof cambiarPestana === "function") cambiarPestana("inicio");

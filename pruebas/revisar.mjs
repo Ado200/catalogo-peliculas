@@ -19,7 +19,8 @@ const lista = (xs, n = 8) => xs.slice(0, n).join("\n    ") + (xs.length > n ? "\
 
 // 1) Sintaxis de todo el código (app, paquete, service worker, herramientas y estas pruebas)
 const enCarpeta = (dir, re) => readdirSync(join(RAIZ, dir)).filter(f => re.test(f)).map(f => (dir === "." ? "" : dir + "/") + f);
-const codigo = [...enCarpeta(".", /^app-.*\.js$/), "paquete.js", "sw.js", ...enCarpeta("herramientas", /\.mjs$/), ...enCarpeta("pruebas", /\.mjs$/)];
+const codigo = [...enCarpeta(".", /^app-.*\.js$/), "paquete.js", "sw.js", "juntos.js", "sw-juntos.js", ...enCarpeta("servidor", /\.js$/),
+  ...enCarpeta("herramientas", /\.mjs$/), ...enCarpeta("pruebas", /\.mjs$/)];
 const conError = [];
 for (const f of codigo) {
   try { execFileSync(process.execPath, ["--check", join(RAIZ, f)], { stdio: "pipe" }); }
@@ -31,7 +32,14 @@ for (const f of codigo) {
 }
 ok(!conError.length, "Sintaxis: " + codigo.length + " archivos de código sin errores", lista(conError));
 
-// 2) index.html: cada archivo que pide existe, y no hay dos elementos con el mismo id
+// 2) juntos.html (la página de los enlaces de «Juntos»): existe lo que pide
+{
+  const pide = [...leer("juntos.html").matchAll(/\s(?:src|href)="([^"#][^"]*)"/g)].map(m => m[1]).filter(u => !/^(?:[a-z]+:|\/\/)/i.test(u));
+  const noEsta = pide.filter(u => !existe(u));
+  ok(!noEsta.length, "juntos.html: existen los " + pide.length + " archivos que pide", lista(noEsta));
+}
+
+// 2b) index.html: cada archivo que pide existe, y no hay dos elementos con el mismo id
 const html = leer("index.html");
 const pedidos = [...new Set([...html.matchAll(/\s(?:src|href)="([^"#][^"]*)"/g)]
   .map(m => m[1]).filter(u => !/^(?:[a-z]+:|\/\/)/i.test(u)))];

@@ -4,6 +4,15 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "fase-5-juntos", titulo: "Juntos: elijan, inviten y escríbanse", items: [
+      "Nuevo «Juntos», en Configuración › Con alguien. Lo que creas se manda con un enlace por WhatsApp o donde quieras; la otra persona no necesita cuenta ni la app.",
+      "Elegir juntos: cada quien desliza en su teléfono, sí o no. Nadie ve los votos del otro; si las dos dicen que sí a la misma: ¡Match!, en las dos pantallas.",
+      "«¿Vienes?»: invita a ver una película un día y hora. Te contestan sí, tal vez o no, y les puede llegar un aviso 3 horas antes.",
+      "Listas compartidas: una lista que todos llenan y marcan como vista, y se actualiza sola.",
+      "Carta a un amigo: con la película, y solo se abre el día que elijas. Antes, solo ve el sobre cerrado.",
+      "En el Buzón, tus cartas para ti mismo pueden avisarte con una notificación el día que se abren. El texto no sale de tu teléfono.",
+      "También desde la ficha («Invitar: ¿Vienes?» y «Carta a un amigo») y desde el Oráculo («Elegir con alguien»)."
+    ] },
     { id: "sala-ajustar-pantalla", titulo: "En la sala, solo la película", items: [
       "«Ajustar pantalla» en la sala: mueve los bordes del recuadro hasta que solo quede el reproductor, y la barra de arriba y el menú del sitio dejan de verse.",
       "Lo haces una vez: la app lo recuerda para ese sitio (uno para el celular y otro para la computadora) y lo aplica sola cada vez que das «Ver película».",

@@ -8,6 +8,7 @@ import http from "node:http";
 import { readFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { join, extname, dirname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { crearServidor } from "./servidor-local.mjs";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RESULTADOS = join(RAIZ, "pruebas", "resultados");
@@ -47,11 +48,18 @@ const MAS_PELICULAS = [
 ];
 
 // ---------- Servidor local: el repositorio bajo /catalogo-peliculas/, como en GitHub Pages ----------
+// y /api/… para «Juntos» (Fase 5): el servidor de servidor/*.js corre aquí mismo, en memoria. La app lo busca
+// en su mismo origen cuando está en 127.0.0.1.
 const BASE = "/catalogo-peliculas/";
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".md": "text/plain; charset=utf-8" };
+const JUNTOS = crearServidor();
 const servidor = http.createServer((req, res) => {
   const ruta = decodeURIComponent(new URL(req.url, "http://local").pathname);
+  if (ruta.startsWith("/api/")) {
+    JUNTOS.atenderNode(req, res, ORIGEN).catch(e => { res.writeHead(500); res.end(String(e && e.message)); });
+    return;
+  }
   if (!ruta.startsWith(BASE)) { res.writeHead(404); res.end(); return; }
   let archivo = join(RAIZ, ruta.slice(BASE.length) || "index.html");
   if (existsSync(archivo) && statSync(archivo).isDirectory()) archivo = join(archivo, "index.html");
@@ -109,6 +117,24 @@ async function entrar(pagina) {
   }, DEMO.marcas);
   await pagina.waitForTimeout(800);
 }
+
+// La otra persona de «Juntos»: abre el enlace en su teléfono, sin la app ni datos, con el tema claro.
+// ctx: el mismo teléfono de antes (guarda su nombre y sus llaves)
+async function abrirEnlace(url, ctx) {
+  if (!ctx) {
+    ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      colorScheme: "light", locale: "es-MX", timezoneId: "America/Cancun" });
+    await ctx.route(u => !u.href.startsWith(ORIGEN), r => r.abort());
+  }
+  const pagina = await ctx.newPage();
+  const errores = [];
+  pagina.on("pageerror", e => errores.push(e.message));
+  await pagina.goto(url, { waitUntil: "load" });
+  await pagina.waitForSelector("#juntos .jt-cabeza, #juntos .jt-error", { timeout: 8000 });
+  return { ctx, pagina, errores };
+}
+// Espera a que algo pase en la página (o en un marco); da true o false en vez de detener la prueba
+const llega = (donde, fn, arg, ms = 6000) => donde.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
 
 try {
   // ===== 1. Arranque, catálogo, ficha, menú y módulos de la Fase 7 =====
@@ -547,6 +573,238 @@ try {
     const calificada = await pagina.evaluate(() => Object.assign({}, Nucleo.datos.marcas()["Perfect Days"]));
     await ok(calificada.estrellas === 4 && h.pregunta === "Le diste 4 estrellas: muy buena." && h.botones === "resena listo", "Una estrella la califica y la tarjeta lo confirma " + JSON.stringify({ estrellas: calificada.estrellas, pregunta: h.pregunta, botones: h.botones }), pagina);
     await ok(!errores.length, "Sin errores en Tu Hoy" + (errores.length ? ": " + errores.join(" | ") : ""), pagina);
+    await ctx.close();
+  }
+
+  // ===== 6e. Juntos (Fase 5): match en dos teléfonos, «¿Vienes?», lista compartida y cartas, con el servidor de verdad =====
+  {
+    const { ctx, pagina, errores } = await abrir();
+    await entrar(pagina);
+    const otras = [];                                          // las páginas de Ale, para revisar sus errores al final
+    const enlace = async () => { await pagina.waitForSelector("#juntos .jn-listo"); return pagina.inputValue("#juntos .jn-url"); };
+    const alInicio = async () => { await pagina.click('#juntos [data-jn="volver"]'); await pagina.waitForSelector("#juntos .jn-grid"); };
+    const marcoSala = async () => {
+      const f = await (await pagina.waitForSelector(".jn-capa-marco")).contentFrame();
+      await f.waitForSelector("#juntos .jt-cabeza");
+      return f;
+    };
+    const sinAvisos = async () => { if (await pagina.$("#jnAvisar")) await pagina.uncheck("#jnAvisar"); };
+    const estadoSala = (id, re) => llega(pagina, ([i, r]) => {
+      const e = document.querySelector('#juntos li[data-id="' + i + '"] .jn-estado');
+      return !!e && new RegExp(r).test(e.textContent);
+    }, [id, re]);
+    // Espera a que se registre el voto: la siguiente carta o «Ya votaste todas»
+    const votado = (donde, n, total) => llega(donde, ([v, t]) => {
+      const e = document.querySelector(".jt-progreso");
+      return v >= t ? !!document.querySelector(".jt-listo") : !!e && e.textContent === (v + 1) + " de " + t;
+    }, [n, total]);
+
+    // Configuración → «Con alguien» → «Juntos»
+    await pagina.click("#toggleMas");
+    await pagina.click("#juntosBtn");
+    await pagina.waitForSelector("#juntos .jn-grid");
+    await ok(await pagina.$$eval("#juntos .jn-tarjeta", bs => bs.map(b => b.dataset.jn).join(" ")) === "match invitacion lista carta" &&
+      (await pagina.textContent("#juntos .jn-salas")).includes("Aún no tienes nada abierto"),
+      "Configuración → «Juntos» muestra las cuatro opciones y nada abierto", pagina);
+
+    // --- Match: Sam arma la baraja y vota «sí» a todas desde la app ---
+    await pagina.click('#juntos [data-jn="match"]');
+    await pagina.check('#juntos input[name="jnOrigen"][value="todas"]');
+    await sinAvisos();
+    await pagina.click('#juntos [data-jn="crearMatch"]');
+    const urlMatch = await enlace();
+    const idMatch = (urlMatch.match(/#m=([A-Za-z0-9_-]{16})$/) || [])[1];
+    await ok(!!idMatch && urlMatch.startsWith(APP + "juntos.html#m="), "Crea el match y da su enlace (" + urlMatch.slice(ORIGEN.length) + ")", pagina);
+    await pagina.click('#juntos .jn-listo [data-jn="abrir"]');
+    let f = await marcoSala();
+    const total = Number((await f.textContent(".jt-progreso")).split(" de ")[1]);
+    let todoBien = total >= 4;
+    for (let k = 0; k < total && todoBien; k++) { await f.click('[data-voto="1"]'); todoBien = await votado(f, k + 1, total); }
+    await ok(todoBien && await f.evaluate(() => document.querySelector(".jt-listo h1").textContent === "Ya votaste todas" &&
+      document.querySelector(".jt-otros").textContent.startsWith("Aún nadie abre el enlace") &&
+      document.documentElement.dataset.tema === (window.parent.document.body.classList.contains("oscuro") ? "oscuro" : "claro")),
+      "Dentro de la app, Sam vota las " + total + " películas y espera a la otra persona, con el tema de la app", pagina);
+
+    // Ale abre el enlace en su teléfono, sin cuenta ni app
+    const ale = await abrirEnlace(urlMatch);
+    otras.push(ale);
+    await ok(await ale.pagina.textContent("#juntos h1") === "Sam quiere ver una película contigo" &&
+      await ale.pagina.evaluate(() => document.documentElement.dataset.tema) === "claro",
+      "Ale abre el enlace sin cuenta: «Sam quiere ver una película contigo», con el tema de su teléfono", ale.pagina);
+    await ale.pagina.fill("#jtNombre", "Ale");
+    await ale.pagina.click('[data-accion="empezar"]');
+    await ale.pagina.waitForSelector(".jt-carta:not(.atras)");
+    const primera = await ale.pagina.textContent(".jt-carta:not(.atras) h2");
+    await ale.pagina.click('[data-voto="1"]');
+    const hayMatch = await llega(ale.pagina, () => !!document.querySelector(".jt-match-capa"));
+    const capaAle = hayMatch ? await ale.pagina.textContent(".jt-match-capa") : "";
+    await ok(capaAle.includes("¡Match!") && capaAle.includes("Sam y tú quieren ver «" + primera + "»"),
+      "Ale dice que sí a «" + primera + "» y le sale «¡Match!» al instante", ale.pagina);
+    if (hayMatch) await ale.pagina.click(".jt-match-capa [data-cerrar]");
+    // La segunda la desliza a la izquierda; la tercera, con la flecha del teclado; el resto, con el botón «No»
+    let sello = "";
+    if (await votado(ale.pagina, 1, total)) {
+      await ale.pagina.$eval(".jt-carta:not(.atras)", e => e.scrollIntoView({ block: "center" }));
+      const c = await (await ale.pagina.$(".jt-carta:not(.atras)")).boundingBox();
+      const x = c.x + c.width / 2, y = c.y + c.height / 2;
+      await ale.pagina.mouse.move(x, y);
+      await ale.pagina.mouse.down();
+      await ale.pagina.mouse.move(x - 90, y, { steps: 5 });
+      sello = await ale.pagina.$eval(".jt-carta:not(.atras)", e => e.dataset.hacia);
+      await ale.pagina.mouse.move(x - 200, y, { steps: 5 });
+      await ale.pagina.mouse.up();
+    }
+    todoBien = await votado(ale.pagina, 2, total);
+    if (todoBien) { await ale.pagina.focus(".jt-carta:not(.atras)"); await ale.pagina.keyboard.press("ArrowLeft"); todoBien = await votado(ale.pagina, 3, total); }
+    for (let k = 3; k < total && todoBien; k++) { await ale.pagina.click('[data-voto="-1"]'); todoBien = await votado(ale.pagina, k + 1, total); }
+    const finAle = await ale.pagina.evaluate(() => ({
+      titulo: (document.querySelector(".jt-listo h1") || {}).textContent, otros: document.querySelector(".jt-otros").textContent,
+      matches: [...document.querySelectorAll(".jt-matches li b")].map(b => b.textContent).join(), plan: !!document.querySelector('[data-accion="plan"]')
+    }));
+    await ok(todoBien && sello === "no" && finAle.titulo === "Ya votaste todas" && finAle.matches === primera && finAle.otros === "Sam votó " + total + " de " + total && !finAle.plan,
+      "Ale desliza (sello «NO»), usa la flecha y el botón; ve el match y el avance de Sam " + JSON.stringify(finAle), ale.pagina);
+
+    // A Sam le llega el «¡Match!» solo (la página pregunta cada 4 s) y lo guarda como plan con Ale
+    const llegoASam = await llega(f, () => !!document.querySelector(".jt-match-capa"), undefined, 9000);
+    const capaSam = llegoASam ? await f.textContent(".jt-match-capa") : "";
+    if (llegoASam) { await f.click(".jt-match-capa [data-cerrar]"); await f.click('.jt-matches [data-accion="plan"]'); await pagina.waitForTimeout(300); }
+    const planMatch = await pagina.evaluate(t => Object.assign({}, Nucleo.datos.marcas()[t]), primera);
+    await ok(capaSam.includes("Ale y tú quieren ver «" + primera + "»") && planMatch.conAlguien === true && planMatch.conQuien === "Ale",
+      "A Sam le llega el «¡Match!» sin recargar, y «Hacer plan» lo guarda como plan con Ale", pagina);
+    await pagina.click('.jn-capa [data-jn-capa="cerrar"]');
+    await alInicio();
+    await ok(await estadoSala(idMatch, "^¡1 match! «"), "«Lo que tienes abierto» dice «¡1 match!»", pagina);
+
+    // --- «¿Vienes?»: Sam invita a ver «Interestelar» mañana; Ale contesta que sí ---
+    await pagina.click('#juntos [data-jn="invitacion"]');
+    await pagina.selectOption("#jnPeli", "Interestelar");
+    await pagina.fill("#jnDia", dia(1));
+    await pagina.fill("#jnHora", "20:30");
+    await pagina.fill("#jnLugar", "En mi casa");
+    await pagina.fill("#jnMensaje", "Hay palomitas");
+    await sinAvisos();
+    await pagina.click('#juntos [data-jn="crearInvitacion"]');
+    const urlInv = await enlace();
+    const idInv = urlInv.split("#i=")[1];
+    const planInv = await pagina.evaluate(() => Object.assign({}, Nucleo.datos.marcas()["Interestelar"]));
+    await ok(/^[A-Za-z0-9_-]{16}$/.test(idInv || "") && planInv.conAlguien === true && planInv.conFecha === dia(1),
+      "La invitación da su enlace y también queda como plan en la app, con su día", pagina);
+    const inv = await abrirEnlace(urlInv, ale.ctx);
+    otras.push(inv);
+    const tarjetaInv = await inv.pagina.evaluate(() => ({
+      kicker: document.querySelector(".jt-kicker").textContent, h1: document.querySelector("h1").textContent,
+      cuando: document.querySelector(".jt-cuando").textContent, lugar: document.querySelector(".jt-lugar").textContent,
+      mensaje: document.querySelector(".jt-mensaje").textContent, nombre: document.getElementById("jtNombre").value
+    }));
+    await ok(tarjetaInv.kicker === "Sam te invita a ver" && tarjetaInv.h1 === "Interestelar" && tarjetaInv.cuando.includes(":30") &&
+      tarjetaInv.lugar === "En mi casa" && tarjetaInv.mensaje === "Hay palomitas" && tarjetaInv.nombre === "Ale",
+      "Ale ve la invitación (película, día, hora, lugar y mensaje) y su nombre ya está puesto " + JSON.stringify(tarjetaInv), inv.pagina);
+    await inv.pagina.fill("#jtNota", "Llevo las palomitas");
+    await inv.pagina.click('[data-respuesta="si"]');
+    const contesto = await llega(inv.pagina, () => document.getElementById("jtPregunta").textContent === "Tu respuesta: Sí voy");
+    const quienes = await inv.pagina.textContent(".jt-quienes");
+    await ok(contesto && quienes.includes("1 va") && quienes.includes("Ale (tú) va") && quienes.includes("«Llevo las palomitas»") &&
+      !!(await inv.pagina.$('[data-accion="calendarioInvitacion"]')),
+      "Ale contesta «Sí voy» con una nota: sale en la lista y puede agregarlo a su calendario", inv.pagina);
+    await alInicio();
+    await ok(await estadoSala(idInv, "· 1 va$"), "Sam ve en «Juntos» que Ale va", pagina);
+
+    // --- Lista compartida: empieza con los pendientes de Sam; Ale agrega una; Sam agrega otra y marca una vista ---
+    await pagina.click('#juntos [data-jn="lista"]');
+    await pagina.fill("#jnTitulo", "Vacaciones");
+    const pendientes = await pagina.evaluate(() => pendientesNoVistas().length);
+    await pagina.click('#juntos [data-jn="crearLista"]');
+    const urlLista = await enlace();
+    const lis = await abrirEnlace(urlLista, ale.ctx);
+    otras.push(lis);
+    await lis.pagina.fill("#jtNueva", "Amélie");
+    await lis.pagina.press("#jtNueva", "Enter");
+    const agrego = await llega(lis.pagina, n => document.querySelectorAll(".jt-elementos li").length === n, pendientes + 1);
+    const ultima = await lis.pagina.evaluate(() => { const li = [...document.querySelectorAll(".jt-elementos li")].pop(); return li ? li.innerText : ""; });
+    await ok(pendientes >= 2 && agrego && ultima.includes("Amélie") && ultima.includes("la agregó Ale (tú)"),
+      "Ale abre «Vacaciones» (con los " + pendientes + " pendientes de Sam) y agrega «Amélie»", lis.pagina);
+    await pagina.click('#juntos .jn-listo [data-jn="abrir"]');
+    f = await marcoSala();
+    await f.fill("#jtNueva", "Coco");
+    await f.press("#jtNueva", "Enter");
+    await llega(f, n => document.querySelectorAll(".jt-elementos li").length === n, pendientes + 2);
+    const fichaCoco = await f.evaluate(() => {
+      const li = [...document.querySelectorAll(".jt-elementos li")].find(x => x.querySelector("b").textContent === "Coco");
+      const a = li && li.querySelector("a.jt-enlace");
+      return a ? a.getAttribute("href") : "";
+    });
+    await f.check('.jt-elementos li:has(b:text-is("Amélie")) input[data-accion="vista"]');
+    const vistaSam = await llega(f, () => document.querySelector('[data-filtro="vistas"]').textContent === "Vistas (1)");
+    await lis.pagina.evaluate(() => JuntosPagina.refrescar());
+    const vistaAle = await llega(lis.pagina, () => document.querySelector('[data-filtro="vistas"]').textContent === "Vistas (1)" &&
+      [...document.querySelectorAll(".jt-elementos li b")].some(b => b.textContent === "Coco"));
+    await ok(/^https:\/\/ado200\.github\.io\/catalogo-peliculas\/p\/[a-z0-9-]+\.html$/.test(fichaCoco) && vistaSam && vistaAle,
+      "Sam agrega «Coco» desde la app (con su ficha) y marca «Amélie» como vista; a Ale le aparece todo", lis.pagina);
+    await pagina.click('.jn-capa [data-jn-capa="cerrar"]');
+
+    // --- Carta a un amigo: la de «En un mes» llega cerrada; la de «Hoy mismo» se abre con su animación ---
+    await alInicio();
+    await pagina.click('#juntos [data-jn="carta"]');
+    await pagina.selectOption("#jnPeli", "Coco");
+    await pagina.fill("#jnPara", "Ale");
+    await pagina.fill("#jnTexto", "Vela con tu abuela. Lleva pañuelos.");
+    await pagina.click('#juntos [data-jn="crearCarta"]');      // «En un mes» viene elegido
+    const urlCarta = await enlace();
+    const car = await abrirEnlace(urlCarta, ale.ctx);
+    otras.push(car);
+    const sobre = await car.pagina.evaluate(async id => ({
+      cerrado: !!document.querySelector(".jt-sobre.cerrado"), h1: document.querySelector("h1").textContent,
+      faltan: (document.querySelector(".jt-cuando .jt-meta") || {}).textContent, enPagina: document.body.innerHTML.includes("pañuelos"),
+      enServidor: (await (await fetch("/api/salas/" + id)).text()).includes("pañuelos")
+    }), urlCarta.split("#c=")[1]);
+    await ok(sobre.cerrado && sobre.h1 === "Sobre «Coco»" && sobre.faltan === "Faltan 30 días" && !sobre.enPagina && !sobre.enServidor,
+      "La carta «En un mes» le llega cerrada a Ale, con cuenta atrás; el texto ni siquiera sale del servidor " + JSON.stringify(sobre), car.pagina);
+    await alInicio();
+    await pagina.click('#juntos [data-jn="carta"]');
+    await pagina.selectOption("#jnPeli", "Roma");
+    await pagina.fill("#jnPara", "Ale");
+    await pagina.fill("#jnTexto", "Para el domingo.\nCon cariño.");
+    await pagina.selectOption("#jnAbre", "0");
+    await pagina.click('#juntos [data-jn="crearCarta"]');
+    const urlHoy = await enlace();
+    const idHoy = urlHoy.split("#c=")[1];
+    const hoy = await abrirEnlace(urlHoy, ale.ctx);
+    otras.push(hoy);
+    const lista = await hoy.pagina.textContent("h1") === "Ya puedes abrir tu carta";
+    await hoy.pagina.click('.jt-boton[data-accion="abrirCarta"]');
+    const papel = await llega(hoy.pagina, () => !!document.querySelector(".jt-papel")) ? await hoy.pagina.innerText(".jt-papel") : "";
+    await ok(lista && papel.includes("Para Ale:") && papel.includes("Para el domingo.\nCon cariño.") && papel.includes("— Sam"),
+      "La carta de «Hoy mismo» se abre: saludo, texto con sus renglones y firma", hoy.pagina);
+
+    // Sam borra esa carta (con confirmación) y el enlace deja de funcionar
+    await alInicio();
+    pagina.once("dialog", d => d.accept());
+    await pagina.click('#juntos [data-jn="borrar"][data-id="' + idHoy + '"]');
+    const borrada = await llega(pagina, id => !document.querySelector('#juntos li[data-id="' + id + '"]'), idHoy);
+    await hoy.pagina.reload();
+    const sinEnlace = await llega(hoy.pagina, () => { const e = document.querySelector(".jt-error p"); return !!e && e.textContent.startsWith("Este enlace ya no existe"); });
+    await ok(borrada && sinEnlace, "Sam borra una carta (pide confirmación) y su enlace deja de funcionar", hoy.pagina);
+
+    // También se llega desde Herramientas, la ficha y el Oráculo
+    await pagina.click("#juntos .dlg-x");
+    await pagina.evaluate(() => { cerrarPaneles(); abrirExplorar(); });
+    const herramienta = await pagina.evaluate(() => { const b = document.querySelector('#explorarTodo .explorar-item[data-id="juntosBtn"]'); return b ? b.innerText : ""; });
+    await pagina.click('#explorarTodo .explorar-item[data-id="juntosBtn"]');
+    await ok(herramienta.includes("Juntos") && herramienta.includes("sin cuenta") && await llega(pagina, () => !!document.querySelector("#juntos .jn-grid") && !document.getElementById("explorarTodo")),
+      "Herramientas lista «Juntos» con su explicación y lo abre", pagina);
+    await pagina.click("#juntos .dlg-x");
+    await pagina.evaluate(() => abrirDetalle(Nucleo.datos.peliculas().find(p => p.titulo === "Dune: Parte dos")));
+    await pagina.waitForSelector('#detalle [data-fc="invitar"]');
+    await pagina.click('#detalle [data-fc="invitar"]');
+    await ok(await llega(pagina, () => { const s = document.getElementById("jnPeli"); return !!s && s.value === "Dune: Parte dos"; }),
+      "En la ficha, «Invitar: ¿Vienes?» abre la invitación con esa película", pagina);
+    await pagina.evaluate(() => Juntos.nuevoMatch(Nucleo.datos.peliculas().slice(0, 3)));
+    await ok(await pagina.evaluate(() => { const r = document.querySelector('#juntos input[value="oraculo"]'); return !!r && r.checked && r.parentElement.textContent.includes("(3)"); }),
+      "Desde el Oráculo, el match empieza con las películas que propuso", pagina);
+
+    const todos = errores.concat(...otras.map(o => o.errores));
+    await ok(!todos.length, "Sin errores en «Juntos», ni en la app ni en el teléfono de Ale" + (todos.length ? ": " + todos.join(" | ") : ""), pagina);
+    await ale.ctx.close();
     await ctx.close();
   }
 

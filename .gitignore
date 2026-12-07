@@ -21,3 +21,7 @@ node_modules/
 
 # Capturas que deja pruebas/humo.mjs cuando algo falla
 pruebas/resultados/
+
+# Lo que deja «wrangler dev» al probar el servidor en la computadora
+.wrangler/
+.dev.vars*

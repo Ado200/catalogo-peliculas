@@ -1,7 +1,7 @@
 // Versión de la caché: la cambia sola el flujo «Versionar la app automáticamente» en cada cambio a main.
 // El código y los estilos viajan en paquete.js y paquete.css con una huella (?v=…) que cambia con su contenido
 // (la escribe herramientas/empaquetar.mjs): se abren al instante desde la copia guardada, y lo nuevo llega con otra huella.
-const VERSION = "catalogo-20261206235522";
+const VERSION = "catalogo-20261206223039";
 const SHELL = [
   "./",
   "./index.html",
@@ -10,15 +10,15 @@ const SHELL = [
   "./icon-512.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./paquete.css?v=41bca46d25",
-  "./paquete.js?v=838a45f92f"
+  "./paquete.css?v=7e0fd68bed",
+  "./paquete.js?v=40fea0811e"
 ];
 
 // Archivos con huella (?v=…): su contenido nunca cambia, así que la copia guardada siempre sirve
 const VERSIONADO = /[?&]v=/;
 
-// Estas direcciones SIEMPRE van a la red y nunca se guardan: datos, APIs, IA e imágenes externas.
-const SOLO_RED = /googleapis\.com|gstatic\.com|themoviedb\.org|youtube\.com|ytimg\.com|generativelanguage|script\.google|accounts\.google|esm\.sh|cdnjs\.cloudflare\.com|google\.com/;
+// Estas direcciones SIEMPRE van a la red y nunca se guardan: datos, APIs (también /api/ de «Juntos»), IA e imágenes externas.
+const SOLO_RED = /googleapis\.com|gstatic\.com|themoviedb\.org|youtube\.com|ytimg\.com|generativelanguage|script\.google|accounts\.google|esm\.sh|cdnjs\.cloudflare\.com|google\.com|\/api\//;
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -210,7 +210,7 @@ async function avisarHoy(ahora = new Date()) {
   return nuevos.map(a => a.id);
 }
 
-// Para cuando haya un servidor de avisos: muestra lo que mande, con el mismo formato que la agenda
+// Avisos del servidor «Juntos» (servidor/): match, respuestas a «¿Vienes?» y cartas del Buzón, con el formato de la agenda
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { cuerpo: e.data ? e.data.text() : "" }; }

@@ -1,8 +1,8 @@
 name: Pruebas automáticas
 
 # En cada PR (y con el botón «Run workflow» de la pestaña Actions): revisa que el código no tenga errores
-# de escritura, que no falte ningún archivo y que la app arranque en un navegador de verdad, también sin
-# conexión. Si algo falla, el PR lo muestra con una ✗ y deja capturas en «Artifacts».
+# de escritura, que no falte ningún archivo, que el servidor de «Juntos» responda bien y que la app arranque en
+# un navegador de verdad, también sin conexión. Si algo falla, el PR lo muestra con una ✗ y deja capturas en «Artifacts».
 on:
   pull_request:
   workflow_dispatch:
@@ -41,6 +41,9 @@ jobs:
 
       - name: Revisiones rápidas
         run: node pruebas/revisar.mjs
+
+      - name: Prueba del servidor «Juntos»
+        run: node pruebas/servidor.mjs
 
       - name: Prueba en el navegador
         run: node pruebas/humo.mjs
