@@ -114,8 +114,10 @@
     terminada = null;
     pintarTarjeta();
     temaPeli();
-    if (op.pelicula !== false) ponerPelicula(p);
+    const conPelicula = op.pelicula !== false && ponerPelicula(p);
     abrirPantalla();
+    // «Ver película» la abre directo en pantalla completa (el toque cuenta como permiso del navegador)
+    if (conPelicula && op.completa !== false) pantallaCompleta();
   }
 
   // «Ver película» desde la ficha o Estela: se cierra la ficha y empieza la función con la película
@@ -456,7 +458,7 @@
         (yt ? "" : '<button type="button" class="fn-herr" data-fn="ajustar">' + ICONOS.ajustar + '<span>Ajustar pantalla</span></button>') +
         '<a class="fn-herr" href="' + escH(video.original || video.url) + '" target="_blank" rel="noopener">' + ICONOS.externo + '<span>Abrir aparte</span><span class="sr-solo"> (en otra pestaña)</span></a>' +
       '</div>' +
-      (yt ? "" : '<p class="fn-aviso">' + (video.marco ? "" : "¿Se ven las barras del sitio? Usa «Ajustar pantalla» una vez: la app lo recuerda. ") + "¿Se ve en blanco? Usa «Abrir aparte».</p>");
+      (yt ? "" : '<p class="fn-aviso">' + (document.fullscreenEnabled ? "Para volver a la pantalla completa, toca el botón de arriba. " : "") + "¿Se ve en blanco? Usa «Abrir aparte».</p>");
   }
 
   // Sin la película puesta: un solo botón para verla (o, sin enlace, para saber dónde)
@@ -722,7 +724,7 @@
     if (accion === "quitar") { cerrarPantalla(); return; }
     if (accion === "ver") {
       const p = f && buscarPeli(f.titulo);
-      if (p && ponerPelicula(p)) { pintarPantalla(); const t = raiz.querySelector(".fn-titulo"); if (t) t.focus({ preventScroll: true }); }
+      if (p && ponerPelicula(p)) { pintarPantalla(); const t = raiz.querySelector(".fn-titulo"); if (t) t.focus({ preventScroll: true }); pantallaCompleta(); }
       return;
     }
     if (accion === "completa") { pantallaCompleta(); return; }

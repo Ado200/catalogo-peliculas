@@ -344,9 +344,13 @@ try {
       const f = document.getElementById("funcion"), i = f && f.querySelector("#fnPantalla iframe");
       if (i) i.__prueba = 1;
       return { visible: !!f && !f.hidden && !document.getElementById("detalle").classList.contains("abierto"), src: i ? i.src : "",
-        enFuncion: !!(ModoFuncion.actual() && ModoFuncion.actual().titulo === "Coco"), terminar: !!f.querySelector('[data-fn="termine"]') };
+        enFuncion: !!(ModoFuncion.actual() && ModoFuncion.actual().titulo === "Coco"), terminar: !!f.querySelector('[data-fn="termine"]'),
+        completa: document.fullscreenElement ? document.fullscreenElement.id : "" };
     });
-    await ok(sala.visible && sala.src === "https://peliculas.invalid/coco" && sala.enFuncion && sala.terminar, "«Ver película» abre la sala con la película y la función " + JSON.stringify(sala), pagina);
+    await ok(sala.visible && sala.src === "https://peliculas.invalid/coco" && sala.enFuncion && sala.terminar && sala.completa === "fnPantalla",
+      "«Ver película» abre la película directo en pantalla completa, con la función " + JSON.stringify(sala), pagina);
+    await pagina.evaluate(() => document.exitFullscreen());
+    await pagina.waitForTimeout(300);
     await pagina.click('#funcion [data-fn="minimizar"]');
     await pagina.waitForTimeout(500);
     const barra = await pagina.evaluate(() => {
@@ -366,7 +370,7 @@ try {
         ayuda: aviso ? aviso.textContent : "", guardado: JSON.parse(localStorage.getItem("sala_marcos") || "{}"), marcas: Nucleo.datos.marcas().__salaMarcos || null };
     });
     let ajuste = await leerSala();
-    await ok(!ajuste.recorte && /barras del sitio/.test(ajuste.ayuda), "Sin ajuste, la sala sugiere «Ajustar pantalla» " + JSON.stringify(ajuste.ayuda), pagina);
+    await ok(!ajuste.recorte && !/Ajustar pantalla/.test(ajuste.ayuda) && /pantalla completa/.test(ajuste.ayuda), "La sala ya no pide recortar: explica cómo volver a la pantalla completa " + JSON.stringify(ajuste.ayuda), pagina);
     await pagina.click('#funcion [data-fn="ajustar"]');
     await pagina.waitForTimeout(400);
     const editor = await pagina.evaluate(() => ({ capa: !!document.querySelector("#fnPantalla .fn-ajuste"), listo: !!document.querySelector('#funcion [data-fn="ajListo"]'),
@@ -379,7 +383,7 @@ try {
     await pagina.waitForTimeout(500);
     ajuste = await leerSala();
     const marco = ajuste.guardado["peliculas.invalid|cel"];
-    await ok(!!marco && marco.r[0] > 0 && marco.r[1] > 0 && /^inset\(/.test(ajuste.recorte) && ajuste.forma && !/barras del sitio/.test(ajuste.ayuda)
+    await ok(!!marco && marco.r[0] > 0 && marco.r[1] > 0 && /^inset\(/.test(ajuste.recorte) && ajuste.forma 
       && JSON.stringify(ajuste.marcas) === JSON.stringify(ajuste.guardado), "Con flechas y Enter se guarda el ajuste de ese sitio y la pantalla queda recortada " + JSON.stringify(marco), pagina);
     await pagina.click('#funcion [data-fn="ajustar"]');
     await pagina.waitForTimeout(300);
