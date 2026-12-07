@@ -4,6 +4,10 @@
    Para añadir una entrega nueva: agrega un objeto al principio de NOVEDADES, con un id nuevo. ===== */
 (function () {
   const NOVEDADES = [
+    { id: "ver-pantalla-completa", titulo: "«Ver película» en pantalla completa", items: [
+      "Al tocar «Ver película», la película se abre directo en pantalla completa; en el celular se pone de lado.",
+      "Si sales de la pantalla completa, el botón de arriba en la sala la vuelve a poner. En iPhone el navegador no lo permite y se ve en la sala."
+    ] },
     { id: "fase-5-juntos", titulo: "Juntos: elijan, inviten y escríbanse", items: [
       "Nuevo «Juntos», en Configuración › Con alguien. Lo que creas se manda con un enlace por WhatsApp o donde quieras; la otra persona no necesita cuenta ni la app.",
       "Elegir juntos: cada quien desliza en su teléfono, sí o no. Nadie ve los votos del otro; si las dos dicen que sí a la misma: ¡Match!, en las dos pantallas.",
